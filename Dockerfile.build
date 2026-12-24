@@ -1,0 +1,21 @@
+# Reproducible static build of the election dashboard (Nuxt 3.9 SPA).
+# Lockfile: yarn.lock = `bun ./bun.lockb` (2024-05, the versions of the last working build).
+# bun install itself hangs inside Docker on RTX, so install with yarn 1 from the same resolution.
+# Usage: see deploy.sh — output is /app/.output/public inside the image.
+FROM node:18-bookworm
+
+WORKDIR /app
+COPY package.json yarn.lock ./
+RUN yarn install --frozen-lockfile --network-timeout 600000
+
+COPY . .
+# Build-time env: never bake a dev API URL into the bundle; prod uses window.location.
+ENV LAMBDA_ROOT="@lambda-platform/lambda-vue" \
+    LAMBDA_BASE_URL="" \
+    LAMBDA_TITLE="Сонгуулийн аналитик 2027" \
+    LAMBDA_SUB_TITLE="" \
+    LAMBDA_DESCRIPTION="Сонгуулийн аналитик самбар" \
+    LAMBDA_FAVICON="/election/election.png" \
+    LAMBDA_MENU_LAYOUT="sidemenu" \
+    NODE_OPTIONS="--max-old-space-size=8192"
+RUN rm -f .env && npx nuxi generate
