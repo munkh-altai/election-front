@@ -1,15 +1,22 @@
 
-.dashboard-page{
+.dashboard-page {
   width: 100%;
-  height: 100vh;
+  height: calc(100vh - 46px);
 
 }
-.map{
+
+.side-part {
+  height: calc(100vh - 46px);
+}
+
+.map {
   height: 50%;
 }
+
 #map, #map-ub {
   width: 100%;
   height: 100%;
+
   svg {
     path {
       &:focus {
@@ -17,25 +24,32 @@
       }
     }
   }
+
   .label {
     color: #ffffff !important;
   }
 }
-.left-part{
 
-  .summary-bar{
+.left-part {
+
+  .summary-bar {
 
   }
-  .bottom-part{
-    height: 50%;
-    .ant-tabs{
+
+  .bottom-part {
+    height: calc(50% - 60px);
+
+    .ant-tabs {
       height: 100%;
       overflow: hidden;
-      .ant-tabs-content-holder{
+
+      .ant-tabs-content-holder {
         height: calc(100% - 100px);
-        .ant-tabs-content{
+
+        .ant-tabs-content {
           height: 100%;
-          .tab-content{
+
+          .tab-content {
             height: 100%;
           }
         }
@@ -55,13 +69,43 @@
   box-shadow: rgba(0, 0, 0, 0.15) 0px 0.1rem 0.3rem 0px, rgba(0, 0, 0, 0.15) 0px 0.1rem 0.5rem 0px;
 }
 
-
-.leaflet-tooltip{
+.leaflet-tooltip {
   opacity: 1 !important;
 }
-.highcharts-credits{
+
+.highcharts-credits {
   display: none !important;
 }
-.map-back-btn{
+
+.map-back-btn {
   margin-top: 3rem;
+}
+
+.leaflet-container a {
+  color: var(--ant-primary-color) !important;
+}
+
+.leaflet-bottom.leaflet-right {
+  top: 0;
+  left: 0;
+  position: fixed;
+  display: flex;
+  height: 46px;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+  align-items: center;
+  width: auto;
+  .leaflet-control {
+    padding: 10px;
+    float: none;
+    clear: both;
+    font-size: 13px;
+  }
+  .leaflet-control:first-child {
+
+    a {
+      font-weight: bold; /* Additional unique style for the first child */
+    }
+  }
+
 }

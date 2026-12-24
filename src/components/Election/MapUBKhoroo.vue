@@ -2,9 +2,9 @@
   <div class="map row-span-5 relative">
     <div class="flex justify-center flex-col items-center space-x-2  absolute bottom-0 left-1 z-20">
 
-      <div>
-        Улаанбаатар: {{props.selectionFeature.section}} -р бүс
-      </div>
+<!--      <div>-->
+<!--        Улаанбаатар: {{props.selectionFeature.section}} -р бүс-->
+<!--      </div>-->
       <div class="flex justify-center items-center space-x-2">
         <!-- 0-10% -->
         <div class="flex flex-col items-center">
@@ -49,7 +49,7 @@
 </template>
 <script setup>
 
-import {onMounted, ref, defineEmits, defineProps} from "vue";
+import {onMounted, ref, watch, defineEmits, defineProps} from "vue";
 import L from 'leaflet';
 import "leaflet/dist/leaflet.css";
 import * as d3 from 'd3';
@@ -59,7 +59,8 @@ const props = defineProps({
   selectionFeature: Object,
 });
 
-import {getStyle, redStyle, whiteStyle} from "~/components/Election/mapStyle";
+import {getStyle, getStyleProvince, redStyle, whiteStyle} from "~/components/Election/mapStyle";
+import {electionData} from "~/store/useSiteSettings";
 
 L.Tooltip.prototype._animateZoom = function (e) {
   if (!this._map) {
@@ -84,30 +85,36 @@ const soumLayer = ref(null);
 const selectedSection = ref(null);
 const selectedProvince = ref(null);
 
+const backButtonCountry = L.control({position: 'bottomright'});
 const backButtonSection = L.control({position: 'bottomright'});
-const backButtonProvince = L.control({position: 'bottomright'});
 
-backButtonSection.onAdd = function () {
+backButtonCountry.onAdd = function () {
   const div = L.DomUtil.create('div', '');
-  div.innerHTML =  `<a href="#" title="Тойргоор харах" class="map-back-btn">Улсын хэмээнд харах</a>`;
+  div.innerHTML =  `<a href="#" title="Тойргоор харах" class="map-back-btn">Монголс улс, Улаанбаатар Хот</a>`;
   div.onclick = function () {
+    map.value.removeControl(backButtonCountry);
+    map.value.removeControl(backButtonSection);
     emit('objectSelected', 'country', null);  // Emit event with section properties
   };
   return div;
 };
-backButtonProvince.onAdd = function () {
+backButtonSection.onAdd = function () {
   const div = L.DomUtil.create('div', '');
-  div.innerHTML = '<a href="#"  class="px-2">Бүсээр харах</a>';
+  console.log(props)
+  div.innerHTML = `<a href="#" className="px-2">${props.selectionFeature.section}-р бүс ${props.selectionFeature.name}</a>`;
   div.onclick = function () {
-    map.value.removeLayer(soumLayer.value);
-    map.value.removeControl(backButtonProvince);
+    if(props.selectionType !== 'ub-section') {
+      map.value.removeLayer(soumLayer.value);
+      map.value.removeControl(backButtonSection);
 
-    selectedProvince.value = null;
+      selectedProvince.value = null;
 
 
-    map.value.addLayer(provinceLayer.value);
+      map.value.addLayer(provinceLayer.value);
 
-    map.value.fitBounds(provinceLayer.value.getBounds()); // Reset view to show all provinces
+      map.value.fitBounds(provinceLayer.value.getBounds()); // Reset view to show all provinces
+    }
+
   };
   return div;
 };
@@ -125,7 +132,7 @@ function loadSoums(name) {
     // Add a button to go back to province view
 
 
-    backButtonProvince.addTo(map.value);
+
   });
 }
 
@@ -173,7 +180,7 @@ function loadProvinces(section) {
     // Add a button to go back to province view
 
 
-    backButtonSection.addTo(map.value);
+    backButtonCountry.addTo(map.value);
   });
 }
 
@@ -219,9 +226,9 @@ function initMap() {
   map.value = L.map('map').setView([46.8625, 103.8467], 5);
 
   // Add a tile layer
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    attribution: '',
-    maxZoom: 18,
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap',
+    maxZoom: 19,
   }).addTo(map.value);
 
 
@@ -244,13 +251,14 @@ function initMap() {
       features = provinceData.features.filter(f=>f.properties.name_desc === 'Багануур' || f.properties.name_desc === 'Багахангай' || f.properties.name_desc === 'Налайх');
     }
 
+    backButtonCountry.addTo(map.value);
     backButtonSection.addTo(map.value);
     sectionLayer.value = L.geoJSON({
       ...provinceData,
       features:features
     }, {
       onEachFeature: onEachSection,
-      style: getStyle // Apply the style based on the feature properties
+      style: (f)=>getStyleProvince(f, electionData.value)
     }).addTo(map.value);
 
     emit('objectSelected', 'section-ub', props.selectionFeature, features);  // Emit event with section properties
@@ -259,6 +267,12 @@ function initMap() {
     map.value.fitBounds(sectionLayer.value.getBounds());
   });
 }
+
+
+// Хорооны давхаргыг section-ub өгөгдөл ирэхээс өмнө будчихдаг — өгөгдөл ирэх бүрт дахин будна.
+watch(electionData, (rows) => {
+  sectionLayer.value?.setStyle((f) => getStyleProvince(f, Array.isArray(rows) ? rows : []));
+});
 
 onMounted(() => {
   initMap();

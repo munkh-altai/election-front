@@ -40,14 +40,15 @@
 </template>
 
 <script setup>
-import {defineProps, onMounted, ref, watch} from 'vue';
-
+import { defineProps, onMounted, ref, watch } from 'vue';
+import RadialChart from '~/components/Election/RadialChart.vue';
+import { electionData } from "~/store/useSiteSettings";
 
 const data = ref({
   cnt_base_red: 0,
   cnt_base_blue: 0,
   cnt_base_busad: 0,
-  cnt_base_saaral:0,
+  cnt_base_saaral: 0,
 });
 const percentages = ref({
   cnt_base_red: 0,
@@ -60,37 +61,56 @@ const props = defineProps({
   selectionType: String,
   selectionFeature: Object,
 });
-import RadialChart from '~/components/Election/RadialChart.vue';
+
 
 function calculatePercentages() {
   const total = data.value.cnt_base_red + data.value.cnt_base_blue + data.value.cnt_base_busad + data.value.cnt_base_saaral;
-  percentages.value =  {
-    cnt_base_red: ((data.value.cnt_base_red / total) * 100).toFixed(0),
-    cnt_base_blue: ((data.value.cnt_base_blue / total) * 100).toFixed(0),
-    cnt_base_busad: ((data.value.cnt_base_busad / total) * 100).toFixed(0),
-    cnt_base_saaral: ((data.value.cnt_base_saaral / total) * 100).toFixed(0),
+  if (total === 0) {
+    percentages.value = {
+      cnt_base_red: 0,
+      cnt_base_blue: 0,
+      cnt_base_busad: 0,
+      cnt_base_saaral: 0,
+    };
+  } else {
+    percentages.value = {
+      cnt_base_red: ((data.value.cnt_base_red / total) * 100).toFixed(0),
+      cnt_base_blue: ((data.value.cnt_base_blue / total) * 100).toFixed(0),
+      cnt_base_busad: ((data.value.cnt_base_busad / total) * 100).toFixed(0),
+      cnt_base_saaral: ((data.value.cnt_base_saaral / total) * 100).toFixed(0),
+    };
   }
-
 }
 
-function generateData() {
-  const cnt_base_red = Math.floor(Math.random() * 500000) + 30;
+function updateDataFromElectionData() {
+  // Assuming electionData is an array and you need to process it to get totals
+  const summary = electionData.value.reduce(
+    (acc, item) => {
+      acc.cnt_base_red += item.cnt_base_red;
+      acc.cnt_base_blue += item.cnt_base_blue;
+      acc.cnt_base_busad += item.cnt_base_busad;
+      acc.cnt_pupil += item.cnt_pupil;
+      return acc;
+    },
+    { cnt_base_red: 0, cnt_base_blue: 0, cnt_base_busad: 0, cnt_pupil: 0 }
+  );
 
-  data.value = {
-    cnt_base_red: cnt_base_red + 300000,
-    cnt_base_blue: Math.floor(Math.random() * (cnt_base_red - 300000)) + 100000,
-    cnt_base_busad: Math.floor(Math.random() * (cnt_base_red - 200000)) + 100000,
-    cnt_base_saaral: Math.floor(Math.random() * (cnt_base_red - 170000)) + 50000,
-  };
+  data.value.cnt_base_red = summary.cnt_base_red;
+  data.value.cnt_base_blue = summary.cnt_base_blue;
+  data.value.cnt_base_busad = summary.cnt_base_busad;
+  data.value.cnt_base_saaral = summary.cnt_pupil - (summary.cnt_base_red + summary.cnt_base_blue + summary.cnt_base_busad);
 
   calculatePercentages();
 }
-onMounted(()=>{
-  generateData();
-})
-watch(() => props.selectionType, (newVal, oldVal) => {
-  if (newVal !== oldVal) {
-    generateData();
-  }
+
+onMounted(() => {
+  updateDataFromElectionData();
 });
+watch(
+  () => electionData,
+  () => {
+    updateDataFromElectionData();
+  },
+  { deep: true }
+);
 </script>

@@ -27,8 +27,7 @@ export default {
   data () {
     const LambdaConfig = ls.get(LAMBDA_CONFIG)
     return {
-      lambda: LambdaConfig,
-
+      lambda: LambdaConfig
     }
   },
   beforeCreate() {
@@ -99,20 +98,12 @@ export default {
       }
     },
     renderTheme () {
-      return defineAsyncComponent(() => import(`../../../node_modules/@lambda-platform/lambda-vue/src/modules/agent/views/theme/${this.lambda.theme}/auth/login.vue`))
+      return defineAsyncComponent(() => import(`../../agent/views/theme/${this.lambda.theme}/auth/login.vue`))
     }
 
   },
   mounted() {
-    if (ls.get(ACCESS_TOKEN)) {
-      axios.get('/get-permissions').then(({ data }) => {
-        if (data.status) {
-          this.$router.replace('/admin')
-        }
-      }).catch(e => {
-        console.log(e)
-      })
-    }
+
   }
 }
 </script>

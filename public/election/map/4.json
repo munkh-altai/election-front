@@ -681,11 +681,11 @@
       "properties": {
         "name": "Bulgan",
         "name_MN": "Булган",
-        "id": "MN-067",
+        "id": "4",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-067"
+      "id": "4"
     },
     {
       "type": "Feature",
@@ -763,11 +763,11 @@
       "properties": {
         "name": "Orkhon",
         "name_MN": "Орхон",
-        "id": "MN-035",
+        "id": "12",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-035"
+      "id": "12"
     },
     {
       "type": "Feature",
@@ -1793,11 +1793,11 @@
       "properties": {
         "name": "Khovsgol",
         "name_MN": "Хөвсгөл",
-        "id": "MN-041",
+        "id": "20",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-041"
+      "id": "20"
     }
   ]
 }

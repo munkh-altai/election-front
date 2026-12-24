@@ -16,6 +16,7 @@ export const multiTab = computed(() => state["app"].multiTab)
 export const device = computed(() => state["app"].device)
 export const darkMode = computed(() => state["app"].darkMode)
 export const lockScreen = computed(() => state["app"].lockScreen)
+export const electionData = computed(() => state["app"].electionData)
 
 export const isTopMenu = () => layoutMode.value === 'topmenu'
 export const isSideMenu = () => !isTopMenu()

@@ -80,7 +80,14 @@ L.Tooltip.prototype._updatePosition = function () {
   this._setPosition(pos);
 };
 
-import {getStyle, redStyle, whiteStyle} from "~/components/Election/mapStyle";
+import {
+  getStyle,
+  redStyle,
+  whiteStyle,
+  getStyleSection,
+  getStyleProvince,
+  getStyleSoum
+} from "~/components/Election/mapStyle";
 import {provinceTooltip, sectionTooltip, soumTooltip} from "~/components/Election/mapTooltip";
 import {getPolygonCenter} from "~/components/Election/mapUtils";
 
@@ -92,45 +99,90 @@ const soumLayer = ref(null);
 const selectedSection = ref(null);
 const selectedProvince = ref(null);
 
+
+const backButtonCountry = L.control({position: 'bottomright'});
 const backButtonSection = L.control({position: 'bottomright'});
 const backButtonProvince = L.control({position: 'bottomright'});
+
+import {electionData} from "~/store/useSiteSettings";
+backButtonCountry.onAdd = function () {
+  const div = L.DomUtil.create('div', '');
+  div.innerHTML = '<a href="#" title="Тойргоор харах" class="map-back-btn">Монгол улс, Улаанбаатар Хот</a>';
+  div.onclick = () => {
+    if(props.selectionType !== 'country') {
+      selectedProvince.value = null;
+      selectedSection.value = null;
+
+      try {
+        // Clear all tooltips
+        map.value.eachLayer(layer => {
+          if (layer.getTooltip) {
+            const tooltip = layer.getTooltip();
+            if (tooltip) {
+              map.value.removeLayer(tooltip);
+            }
+          }
+        });
+
+        if (provinceLayer.value && map.value && map.value.hasLayer(provinceLayer.value)) {
+          map.value.removeLayer(provinceLayer.value);
+        }
+        if (soumLayer.value && map.value && map.value.hasLayer(soumLayer.value)) {
+          map.value.removeLayer(soumLayer.value);
+        }
+
+        map.value.removeControl(backButtonProvince);
+        map.value.removeControl(backButtonSection);
+        // map.value.removeControl(backButtonCountry);
+        map.value.addLayer(sectionLayer.value);
+
+        if (sectionLayer.value && sectionLayer.value.getBounds().isValid()) {
+          map.value.fitBounds(sectionLayer.value.getBounds());
+        }
+
+        emit('objectSelected', 'country', null); // Emit event with section properties
+      } catch (error) {
+        console.error("Error handling back button section:", error);
+        // Retry mechanism or further error handling logic can be added here if needed
+      }
+    }
+
+  };
+  return div;
+};
 backButtonSection.onAdd = function () {
   const div = L.DomUtil.create('div', '');
-  div.innerHTML = '<a href="#" title="Тойргоор харах" class="map-back-btn">Улсын хэмээнд харах</a>';
+  div.innerHTML = `<a href="#" title="Тойргоор харах" class="map-back-btn">${selectedSection.value}-р бүс</a>`;
   div.onclick = () => {
-    selectedProvince.value = null;
-    selectedSection.value = null;
-
-    try {
-      // Clear all tooltips
-      map.value.eachLayer(layer => {
-        if (layer.getTooltip) {
-          const tooltip = layer.getTooltip();
-          if (tooltip) {
-            map.value.removeLayer(tooltip);
+    if(props.selectionType !== 'section') {
+      try {
+        // Clear all tooltips
+        map.value.eachLayer(layer => {
+          if (layer.getTooltip) {
+            const tooltip = layer.getTooltip();
+            if (tooltip) {
+              map.value.removeLayer(tooltip);
+            }
           }
+        });
+
+        if (soumLayer.value && map.value && map.value.hasLayer(soumLayer.value)) {
+          map.value.removeLayer(soumLayer.value);
         }
-      });
 
-      if (provinceLayer.value && map.value && map.value.hasLayer(provinceLayer.value)) {
-        map.value.removeLayer(provinceLayer.value);
+        map.value.removeControl(backButtonProvince);
+
+        selectedProvince.value = null;
+
+        map.value.addLayer(provinceLayer.value);
+
+        if (provinceLayer.value && provinceLayer.value.getBounds().isValid()) {
+          map.value.fitBounds(provinceLayer.value.getBounds());
+        }
+      } catch (error) {
+        console.error("Error handling back button province:", error);
+        // Retry mechanism or further error handling logic can be added here if needed
       }
-      if (soumLayer.value && map.value && map.value.hasLayer(soumLayer.value)) {
-        map.value.removeLayer(soumLayer.value);
-      }
-
-      map.value.removeControl(backButtonProvince);
-      map.value.removeControl(backButtonSection);
-      map.value.addLayer(sectionLayer.value);
-
-      if (sectionLayer.value && sectionLayer.value.getBounds().isValid()) {
-        map.value.fitBounds(sectionLayer.value.getBounds());
-      }
-
-      emit('objectSelected', 'country', null); // Emit event with section properties
-    } catch (error) {
-      console.error("Error handling back button section:", error);
-      // Retry mechanism or further error handling logic can be added here if needed
     }
   };
   return div;
@@ -138,37 +190,37 @@ backButtonSection.onAdd = function () {
 
 backButtonProvince.onAdd = function () {
   const div = L.DomUtil.create('div', '');
-  div.innerHTML = '<a href="#" class="px-2">Бүсээр харах</a>';
-  div.onclick = () => {
-    try {
-      // Clear all tooltips
-      map.value.eachLayer(layer => {
-        if (layer.getTooltip) {
-          const tooltip = layer.getTooltip();
-          if (tooltip) {
-            map.value.removeLayer(tooltip);
-          }
-        }
-      });
-
-      if (soumLayer.value && map.value && map.value.hasLayer(soumLayer.value)) {
-        map.value.removeLayer(soumLayer.value);
-      }
-
-      map.value.removeControl(backButtonProvince);
-
-      selectedProvince.value = null;
-
-      map.value.addLayer(provinceLayer.value);
-
-      if (provinceLayer.value && provinceLayer.value.getBounds().isValid()) {
-        map.value.fitBounds(provinceLayer.value.getBounds());
-      }
-    } catch (error) {
-      console.error("Error handling back button province:", error);
-      // Retry mechanism or further error handling logic can be added here if needed
-    }
-  };
+  div.innerHTML = `<a href="#" class="px-2">${selectedProvince.value} аймаг</a>`;
+  // div.onclick = () => {
+  //   try {
+  //     // Clear all tooltips
+  //     map.value.eachLayer(layer => {
+  //       if (layer.getTooltip) {
+  //         const tooltip = layer.getTooltip();
+  //         if (tooltip) {
+  //           map.value.removeLayer(tooltip);
+  //         }
+  //       }
+  //     });
+  //
+  //     if (soumLayer.value && map.value && map.value.hasLayer(soumLayer.value)) {
+  //       map.value.removeLayer(soumLayer.value);
+  //     }
+  //
+  //     map.value.removeControl(backButtonProvince);
+  //
+  //     selectedProvince.value = null;
+  //
+  //     map.value.addLayer(provinceLayer.value);
+  //
+  //     if (provinceLayer.value && provinceLayer.value.getBounds().isValid()) {
+  //       map.value.fitBounds(provinceLayer.value.getBounds());
+  //     }
+  //   } catch (error) {
+  //     console.error("Error handling back button province:", error);
+  //     // Retry mechanism or further error handling logic can be added here if needed
+  //   }
+  // };
   return div;
 };
 
@@ -184,7 +236,7 @@ function loadSoums(name, feature) {
   d3.json('/election/map/soums/' + name + '.json').then((soumData) => {
     soumLayer.value = L.geoJSON(soumData, {
       onEachFeature: onEachSoum,
-      style: redStyle // Apply the default style to soums
+      style: (f)=>getStyleSoum(f, electionData.value) // Apply the style based on the feature properties
     }).addTo(map.value);
 
     // Add a button to go back to province view
@@ -239,13 +291,13 @@ function loadProvinces(section, feature) {
   d3.json('/election/map/' + section + '.json').then((soumData) => {
     provinceLayer.value = L.geoJSON(soumData, {
       onEachFeature: onEachProvince,
-      style: redStyle // Apply the default style to soums
+      style: (f)=>getStyleProvince(f, electionData.value) // Apply the style based on the feature properties
     }).addTo(map.value);
 
     // Add a button to go back to province view
 
 
-    backButtonSection.addTo(map.value);
+
 
     emit('objectSelected', 'section', feature.properties, soumData.features);  // Emit event with section properties
 
@@ -284,7 +336,7 @@ function onEachSection(feature, layer) {
       map.value.fitBounds(layer.getBounds()); // Zoom to the selected province
     }
 
-
+    backButtonSection.addTo(map.value);
     // Close any open tooltips
     map.value.eachLayer(function (l) {
       if (l.getTooltip && l.getTooltip()) {
@@ -300,22 +352,24 @@ function initMap() {
   map.value = L.map('map').setView([46.8625, 103.8467], 5);
 
   // Add a tile layer
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    attribution: '',
-    maxZoom: 18,
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap',
+    maxZoom: 19,
   }).addTo(map.value);
 
   // Load province GeoJSON
   d3.json('/election/map/mongol.geojson').then((provinceData) => {
+    // Дэвсгэр: аль JSON түрүүлж ачаалагдахаас үл хамааран бүсүүдийн ДООР байж, дарах үйлдлийг хаахгүй
     L.geoJSON(provinceData, {
-      style: whiteStyle // Apply the style based on the feature properties
-    }).addTo(map.value);
+      style: whiteStyle,
+      interactive: false,
+    }).addTo(map.value).bringToBack();
   });
 
   d3.json('/election/map/Election2024.json').then((provinceData) => {
     sectionLayer.value = L.geoJSON(provinceData, {
       onEachFeature: onEachSection,
-      style: getStyle // Apply the style based on the feature properties
+      style: (f)=>getStyleSection(f, electionData.value) // Apply the style based on the feature properties
     }).addTo(map.value);
 
 
@@ -324,7 +378,17 @@ function initMap() {
     }
 
   });
+  backButtonCountry.addTo(map.value);
 }
+
+// Давхаргыг үүсгэх мөчид шинэ түвшний өгөгдөл хараахан ирээгүй байдаг (бүс/аймаг дээр дарахад
+// өмнөх түвшний мөрүүдээр будагдаж цагаан үлддэг байсан) — өгөгдөл ирэх бүрт дахин будна.
+watch(electionData, (rows) => {
+  const data = Array.isArray(rows) ? rows : [];
+  sectionLayer.value?.setStyle((f) => getStyleSection(f, data));
+  provinceLayer.value?.setStyle((f) => getStyleProvince(f, data));
+  soumLayer.value?.setStyle((f) => getStyleSoum(f, data));
+});
 
 onMounted(() => {
   initMap();

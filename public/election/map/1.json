@@ -750,11 +750,11 @@
       "properties": {
         "name": "Arkhangai",
         "name_MN": "Архангай",
-        "id": "MN-073",
+        "id": "1",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-073"
+      "id": "1"
     },
     {
       "type": "Feature",
@@ -1572,11 +1572,11 @@
       "properties": {
         "name": "Bayankhongor",
         "name_MN": "Баянхонгор",
-        "id": "MN-069",
+        "id": "3",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-069"
+      "id": "3"
     },
     {
       "type": "Feature",
@@ -2222,11 +2222,11 @@
       "properties": {
         "name": "Ovorkhangai",
         "name_MN": "Өвөрхангай",
-        "id": "MN-055",
+        "id": "13",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-055"
+      "id": "13"
     }
   ]
 }

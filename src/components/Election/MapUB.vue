@@ -3,14 +3,14 @@
 </template>
 
 <script setup>
-import {defineEmits, onMounted, ref} from 'vue';
+import {defineEmits, onMounted, ref, watch} from 'vue';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import * as d3 from 'd3';
-import { getStyle, whiteStyle, redStyle } from '~/components/Election/mapStyle';
+import {getStyle, whiteStyle, redStyle, getStyleSection} from '~/components/Election/mapStyle';
 import { provinceTooltip, sectionTooltip, soumTooltip } from '~/components/Election/mapTooltip';
 import { getPolygonCenter } from '~/components/Election/mapUtils';
-
+import { electionData } from "~/store/useSiteSettings";
 const map = ref(null);
 const sectionLayer = ref(null);
 const provinceLayer = ref(null);
@@ -39,15 +39,15 @@ const emit = defineEmits(['objectSelected']);
 
 function initMap() {
   map.value = L.map('map-ub').setView([48.0339078, 107.508754], 8);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    attribution: '',
-    maxZoom: 18,
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap',
+    maxZoom: 19,
   }).addTo(map.value);
 
   d3.json('/election/map/Ulaanbaatar.json').then((data) => {
     sectionLayer.value = L.geoJSON(data, {
       onEachFeature: onEachSection,
-      style: getStyle
+      style: (f)=>getStyleSection(f, electionData.value) // Apply the style based on the feature properties
     }).addTo(map.value);
 
     map.value.fitBounds(sectionLayer.value.getBounds());
@@ -105,7 +105,7 @@ function loadSoums(name) {
     }
     soumLayer.value = L.geoJSON(data, {
       onEachFeature: onEachSoum,
-      style: redStyle
+      style: (f)=>getStyleSection(f, electionData.value) // Apply the style based on the feature properties
     }).addTo(map.value);
   });
 }
@@ -113,6 +113,11 @@ function loadSoums(name) {
 function onEachSoum(feature, layer) {
   layer.bindTooltip(soumTooltip(feature), {permanent: false, sticky: true, direction: 'auto'});
 }
+
+// Ulaanbaatar.json өгөгдлөөс түрүүлж ачаалагдвал хэсгүүд цагаан үлддэг байсан — өгөгдөл ирэх бүрт дахин будна.
+watch(electionData, (rows) => {
+  sectionLayer.value?.setStyle((f) => getStyleSection(f, Array.isArray(rows) ? rows : []));
+});
 
 onMounted(initMap);
 </script>

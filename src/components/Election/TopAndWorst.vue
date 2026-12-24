@@ -1,13 +1,12 @@
 <template>
-  <div class="  tab-content">
-
+  <div class="tab-content">
     <div class="grid grid-cols-2 gap-4 tab-content">
       <div>
-        <h2 class="text-lg font-semibold text-green-700  text-center">Шилдэг 10 аймаг</h2>
+        <h2 class="text-lg font-semibold text-green-700 text-center">Шилдэг 10</h2>
         <Chart :options="topChartOptions"></Chart>
       </div>
       <div>
-        <h2 class="text-lg font-semibold text-gray-700  text-center">Хамгийн муу 10 аймаг</h2>
+        <h2 class="text-lg font-semibold text-gray-700 text-center">Хамгийн муу 10</h2>
         <Chart :options="bottomChartOptions"></Chart>
       </div>
     </div>
@@ -15,36 +14,18 @@
 </template>
 
 <script setup>
-import {ref, computed, defineProps} from 'vue';
-import Highcharts from 'highcharts'
+import { ref, computed, defineProps, watch, onMounted } from 'vue';
+import axios from '~/plugins/core/axios';
 import { Chart } from 'highcharts-vue';
+
 const props = defineProps({
   selectionType: String,
+  selectedDate: String,
   selectionFeature: Object,
   selectionFeatures: Array,
 });
-const provincesData = ref([
-  { name: 'Улаанбаатар', supportPercentage: 78 },
-  { name: 'Ховд', supportPercentage: 65 },
-  { name: 'Өмнөговь', supportPercentage: 62 },
-  { name: 'Хэнтий', supportPercentage: 60 },
-  { name: 'Баянхонгор', supportPercentage: 58 },
-  { name: 'Баян-Өлгий', supportPercentage: 55 },
-  { name: 'Архангай', supportPercentage: 53 },
-  { name: 'Говь-Алтай', supportPercentage: 52 },
-  { name: 'Булган', supportPercentage: 50 },
-  { name: 'Дорнод', supportPercentage: 49 },
-  { name: 'Сэлэнгэ', supportPercentage: 35 },
-  { name: 'Дархан', supportPercentage: 34 },
-  { name: 'Дорноговь', supportPercentage: 33 },
-  { name: 'Дундговь', supportPercentage: 31 },
-  { name: 'Сүхбаатар', supportPercentage: 30 },
-  { name: 'Ховсгол', supportPercentage: 28 },
-  { name: 'Завхан', supportPercentage: 25 },
-  { name: 'Төв', supportPercentage: 23 },
-  { name: 'Говьсүмбэр', supportPercentage: 21 },
-  { name: 'Увс', supportPercentage: 19 },
-]);
+
+const provincesData = ref([]);
 
 const sortedProvinces = computed(() => {
   return provincesData.value.sort((a, b) => b.supportPercentage - a.supportPercentage);
@@ -55,7 +36,7 @@ const topSupportProvinces = computed(() => {
 });
 
 const bottomSupportProvinces = computed(() => {
-  return sortedProvinces.value.slice(-10).reverse(); // Reverse to make the chart more intuitive
+  return sortedProvinces.value.slice(-10).reverse();
 });
 
 const createChartOptions = (data, title, color) => {
@@ -71,29 +52,27 @@ const createChartOptions = (data, title, color) => {
       title: {
         text: null,
       },
-
     },
     yAxis: {
       min: 0,
-      max: 100, // Set the maximum value for the x-axis
+      max: 100,
       title: {
         text: '',
-        align: 'high'
+        align: 'high',
       },
       labels: {
-        overflow: 'justify'
-      }
+        overflow: 'justify',
+      },
     },
     plotOptions: {
       bar: {
         dataLabels: {
-          enabled: true
-        }
-      }
+          enabled: true,
+        },
+      },
     },
-
     credits: {
-      enabled: false
+      enabled: false,
     },
     series: [{
       name: 'Дэмжигчийн хувь %',
@@ -101,14 +80,14 @@ const createChartOptions = (data, title, color) => {
       color: color,
       dataLabels: {
         enabled: true,
-        formatter: function() {
-          return this.y+"%"; // Format numbers with commas as thousands separators
+        formatter: function () {
+          return this.y + '%';
         },
         style: {
-          textOutline: 'none'
-        }
+          textOutline: 'none',
+        },
       },
-    }]
+    }],
   };
 };
 
@@ -119,6 +98,63 @@ const topChartOptions = computed(() => {
 const bottomChartOptions = computed(() => {
   return createChartOptions(bottomSupportProvinces.value, '', '#776b6c'); // red
 });
+
+async function getData() {
+  if (props.selectionType === 'country') {
+    try {
+      const response = await axios.get(`/api/top-worst/${props.selectedDate}`); // Replace with the actual endpoint
+      const data = response.data;
+      provincesData.value = data.map(item => {
+        const total = item.cnt_pupil;
+        const value = item.cnt_base_red;
+        const supportPercentage = total > 0 ? ((value / total) * 100).toFixed(2) : 0;
+        return {
+          name: item.aimag,
+          supportPercentage: parseFloat(supportPercentage),
+        };
+      });
+    } catch (error) {
+      console.error(error);
+    }
+  } else  if (props.selectionType === 'section' || props.selectionType === 'section-ub') {
+    try {
+      const response = await axios.get(`/api/top-worst-zone/${props.selectionFeature.section}/${props.selectedDate}`); // Replace with the actual endpoint
+      const data = response.data;
+      provincesData.value = data.map(item => {
+        const total = item.cnt_pupil;
+        const value = item.cnt_base_red;
+        const supportPercentage = total > 0 ? ((value / total) * 100).toFixed(2) : 0;
+        return {
+          name: `${item.soum}`,
+          supportPercentage: parseFloat(supportPercentage),
+        };
+      });
+    } catch (error) {
+      console.error(error);
+    }
+  } else   {
+    try {
+      const response = await axios.get(`/api/top-worst-aimag/${props.selectionFeature.id}/${props.selectedDate}`); // Replace with the actual endpoint
+      const data = response.data;
+      provincesData.value = data.map(item => {
+        const total = item.cnt_pupil;
+        const value = item.cnt_base_red;
+        const supportPercentage = total > 0 ? ((value / total) * 100).toFixed(2) : 0;
+        return {
+          name: item.bag_horoolol,
+          supportPercentage: parseFloat(supportPercentage),
+        };
+      });
+    } catch (error) {
+      console.error(error);
+    }
+  }
+}
+
+watch(() => props.selectionType, getData);
+watch(() => props.selectedDate, getData);
+
+onMounted(getData);
 </script>
 
 <style scoped>

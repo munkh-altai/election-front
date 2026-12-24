@@ -1,11 +1,6 @@
 {
   "type": "FeatureCollection",
   "features": [
-
-
-
-
-
     {
       "type": "Feature",
       "geometry": {
@@ -706,11 +701,11 @@
       "properties": {
         "name": "Omnogovi",
         "name_MN": "Өмнөговь",
-        "id": "MN-053",
+        "id": "14",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-053"
+      "id": "14"
     },
 
 
@@ -1314,11 +1309,11 @@
       "properties": {
         "name": "Dundgovi",
         "name_MN": "Дундговь",
-        "id": "MN-059",
+        "id": "10",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-059"
+      "id": "10"
     },
 
     {
@@ -2013,11 +2008,11 @@
       "properties": {
         "name": "Dornogovi",
         "name_MN": "Дорноговь",
-        "id": "MN-063",
+        "id": "8",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-063"
+      "id": "8"
     },
     {
       "type": "Feature",
@@ -2211,11 +2206,11 @@
       "properties": {
         "name": "Govisumber",
         "name_MN": "Говьсүмбэр",
-        "id": "MN-064",
+        "id": "6",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-064"
+      "id": "6"
     }
   ]
 }

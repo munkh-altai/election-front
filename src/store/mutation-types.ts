@@ -28,6 +28,7 @@ export const MICROSERVICE_SETTINGS = 'MICROSERVICE_SETTINGS'
 export const MENU = 'MENU'
 export const MENU_LIST = 'MENU_LIST'
 export const SAVED_TABS = 'SAVED_TABS'
+export const ELECTION_DATA = 'ELECTION_DATA'
 
 export const DEVICE_TYPE = {
   DESKTOP: 'desktop',

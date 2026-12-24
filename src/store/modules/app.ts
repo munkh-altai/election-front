@@ -19,7 +19,8 @@ import {
   TOGGLE_LAYOUT_MODE,
   CLOSE_SIDEBAR,
   SET_DARK_MODE,
-  SET_LOCK_SCREEN
+  SET_LOCK_SCREEN,
+  ELECTION_DATA
 } from '~/store/mutation-types'
 
 const app = {
@@ -38,9 +39,14 @@ const app = {
     multiTab: false,
     showSettings: false,
     darkMode: false,
-    lockScreen: false
+    lockScreen: false,
+    electionData:[],
   },
   mutations: {
+    [ELECTION_DATA]: (state, type) => {
+      state.electionData = type
+      cache({ [ELECTION_DATA]: type })
+    },
     [SET_SIDEBAR_TYPE]: (state, type) => {
       state.sidebar = type
       cache({ [SET_SIDEBAR_TYPE]: type })

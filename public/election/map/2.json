@@ -897,11 +897,11 @@
       "properties": {
         "name": "Govi-Altai",
         "name_MN": "Говь-Алтай",
-        "id": "MN-065",
+        "id": "5",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-065"
+      "id": "5"
     },
     {
       "type": "Feature",
@@ -1795,11 +1795,11 @@
       "properties": {
         "name": "Zavkhan",
         "name_MN": "Завхан",
-        "id": "MN-057",
+        "id": "11",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-057"
+      "id": "11"
     },
     {
       "type": "Feature",
@@ -2625,11 +2625,11 @@
       "properties": {
         "name": "Uvs",
         "name_MN": "Увс",
-        "id": "MN-046",
+        "id": "18",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-046"
+      "id": "18"
     },
     {
       "type": "Feature",
@@ -3471,11 +3471,11 @@
       "properties": {
         "name": "Khovd",
         "name_MN": "Ховд",
-        "id": "MN-043",
+        "id": "19",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-043"
+      "id": "19"
     }
   ]
 }

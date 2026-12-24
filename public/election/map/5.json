@@ -193,11 +193,11 @@
       "properties": {
         "name": "Darkhan-Uul",
         "name_MN": "Дархан-Уул",
-        "id": "MN-037",
+        "id": "7",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-037"
+      "id": "7"
     },
     {
       "type": "Feature",
@@ -1123,11 +1123,11 @@
       "properties": {
         "name": "Tov",
         "name_MN": "Төв",
-        "id": "MN-047",
+        "id": "17",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-047"
+      "id": "17"
     },
     {
       "type": "Feature",
@@ -1927,11 +1927,11 @@
       "properties": {
         "name": "Selenge",
         "name_MN": "Сэлэнгэ",
-        "id": "MN-049",
+        "id": "16",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-049"
+      "id": "16"
     }
   ]
 }

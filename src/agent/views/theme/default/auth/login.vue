@@ -1,0 +1,99 @@
+<template>
+    <div class="form-wrap">
+        <div class="form-content">
+            <h2>{{ lang.loginTitle }}</h2>
+            <form v-on:submit.prevent="onSubmit" id="authForm" method="post" class="login-form" @submit.prevent="onSubmit" autocomplete="off">
+
+                <div class="form-element input">
+                    <input type="text" v-model="credentials.login" :disabled="loading"
+                           autocomplete="off" @focus="disableAutoComplete"
+                           :placeholder="lang.username">
+                    <span class="icon user"></span>
+                </div>
+                <div class="form-element input">
+                  <div class="hidden">
+                    <input type="password" name="password" />
+                  </div>
+                    <input type="password" v-model="credentials.password" :disabled="loading"
+                           autocomplete="new-password"
+                           :placeholder="lang.password">
+                    <span class="icon pass"></span>
+                </div>
+                <div class="form-element">
+                    <input type="checkbox" class="checkbox" id="remember_me" @focus="disableAutoComplete">
+                    <label for="remember_me">{{ lang.remember }}</label>
+                </div>
+                <div class="form-element action">
+                    <a-button type="primary" :loading="loading" html-type="submit">{{ lang.login }}</a-button>
+                    <p>
+                        <router-link class="forgot" to="/auth/forgot">{{ lang.forgot }}</router-link>
+                    </p>
+                </div>
+            </form>
+
+            <div id="msg">
+                <span v-if="isSuccess" class="success">{{ lang.loginSuccess }}</span>
+                <span v-if="isError" class="error">{{ lang.loginError }}</span>
+            </div>
+        </div>
+        <div class="copyright" style="width:70%; text-align:center;">
+            {{ lambda.copyright }}
+        </div>
+        <slot name="copyright"></slot>
+    </div>
+</template>
+
+<script>
+import axios from 'axios'
+export default {
+    props: ['lambda', 'onSuccess'],
+    name: "login",
+    data() {
+        return {
+            loading: false,
+            isSuccess: false,
+            isError: false,
+            credentials: {
+                login: null,
+                password: null
+            },
+        }
+    },
+    computed: {
+        lang() {
+            const labels = ['loginTitle', 'username', 'password', 'remember', 'login', 'forgot', 'loginSuccess', 'loginError'];
+            return labels.reduce((obj, key, i) => {
+                obj[key] = this.$t('user.' + labels[i]);
+                return obj;
+            }, {});
+        }
+    },
+    methods: {
+        onSubmit() {
+            this.isSuccess = false;
+            this.isError = false;
+            if (!this.loading) {
+                this.loading = true;
+                axios.post('/auth/login', this.credentials).then(({data}) => {
+                    if (data.status) {
+                        this.onSuccess(data)
+                    } else {
+                        this.isError = true;
+                        this.loading = false;
+                    }
+                }).catch(e => {
+                    this.loading = false;
+                    this.isError = true;
+                })
+            }
+        },
+      disableAutoComplete(event) {
+        event.target.setAttribute('readonly', true);
+        setTimeout(() => {
+          event.target.removeAttribute('readonly');
+        }, 100);
+      }
+
+    }
+}
+</script>

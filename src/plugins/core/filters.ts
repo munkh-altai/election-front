@@ -1,6 +1,6 @@
 import { App } from "vue";
 import {getNumber, getMoney} from '~/utils/number'
-import {getDate} from '~/utils/date'
+import {getDate, getDateTime} from '~/utils/date'
 
 /**
  * Initialize Global Filters
@@ -10,6 +10,9 @@ export function initFilters(app: App<Element>) {
 
   app.config.globalProperties.$date = (value)=> {
     return getDate(value)
+  }
+  app.config.globalProperties.$datetime = (value)=> {
+    return getDateTime(value)
   }
   app.config.globalProperties.$currencyMNT = (value)=> {
     return getMoney(value)

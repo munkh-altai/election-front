@@ -10,17 +10,27 @@
               :selectionType="selectionType"
               :selectionFeature="selectionFeature"
               :selectionFeatures="selectionFeatures"
+              :selectedDate="selectedDate"
 
             ></CategoryChart>
-            <CategoryChartMalchin
+            <CategoryChartMalchin v-if="selectionType !== 'section-ub'"
               :selectionType="selectionType"
               :selectionFeature="selectionFeature"
               :selectionFeatures="selectionFeatures"
+                                  :selectedDate="selectedDate"
             ></CategoryChartMalchin>
+            <CategoryChartTursunNutag v-if="selectionType === 'section-ub'"
+              :selectionType="selectionType"
+              :selectionFeature="selectionFeature"
+              :selectionFeatures="selectionFeatures"
+                                      :selectedDate="selectedDate"
+            ></CategoryChartTursunNutag>
+
             <CategoryChartYastan
               :selectionType="selectionType"
               :selectionFeature="selectionFeature"
               :selectionFeatures="selectionFeatures"
+              :selectedDate="selectedDate"
             ></CategoryChartYastan>
           </div>
         </a-tab-pane>
@@ -32,7 +42,11 @@
             :selectionType="selectionType"
             :selectionFeature="selectionFeature"
             :selectionFeatures="selectionFeatures"
+            :selectedDate="selectedDate"
           ></TopAndWorst>
+        </a-tab-pane>
+        <a-tab-pane key="4" tab="Өсөлт" class="tab-content">
+          <Usult></Usult>
         </a-tab-pane>
       </a-tabs>
     </div>
@@ -47,12 +61,15 @@
 import {ref, onMounted, onUnmounted, defineProps} from 'vue';
 import CategoryChart from './CategoryChart.vue';
 import CategoryChartMalchin from './CategoryChartMalchin.vue';
+import CategoryChartTursunNutag from './CategoryChartTursunNutag.vue';
 import CategoryChartYastan from './CategoryChartYastan.vue';
 import CandidateList from './CandidateList.vue';
 import TopAndWorst from './TopAndWorst.vue';
+import Usult from './Usult.vue';
 
 const props = defineProps({
   selectionType: String,
+  selectedDate: String,
   selectionFeature: Object,
   selectionFeatures: Array,
 });

@@ -1061,11 +1061,11 @@
       "properties": {
         "name": "Dornod",
         "name_MN": "Дорнод",
-        "id": "MN-061",
+        "id": "9",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-061"
+      "id": "9"
     },
 
     {
@@ -1688,11 +1688,11 @@
       "properties": {
         "name": "Sukhbaatar",
         "name_MN": "Сүхбаатар",
-        "id": "MN-051",
+        "id": "15",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-051"
+      "id": "15"
     },
     {
       "type": "Feature",
@@ -2422,11 +2422,11 @@
       "properties": {
         "name": "Khentii",
         "name_MN": "Хэнтий",
-        "id": "MN-039",
+        "id": "21",
         "CNTRY": "Mongolia",
         "TYPE": "Province"
       },
-      "id": "MN-039"
+      "id": "21"
     }
   ]
 }
