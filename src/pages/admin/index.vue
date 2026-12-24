@@ -2,6 +2,13 @@
   <div class="dash" :style="{ '--dash-header': `${headerHeight}px` }">
     <div ref="headerEl" class="dash-top">
       <DashboardHeader :crumbs="crumbs" @navigate="navigateToCrumb">
+        <SearchBox @select="handleSearchSelect" />
+        <ExportMenu
+          :level="selectionType"
+          :name="currentTitle"
+          :date="selectedDate"
+          :features="selectionFeatures"
+        />
         <TopMenu
           @dateSelected="handleDateSelected"
           @refresh="handleRefresh"
@@ -71,6 +78,9 @@ import MapUB from '~/components/Election/MapUB.vue';
 import Map from '~/components/Election/Map.vue';
 import DashboardHeader from '~/components/Election/shell/DashboardHeader.vue';
 import DetailSheet from '~/components/Election/shell/DetailSheet.vue';
+import SearchBox from '~/components/Election/shell/SearchBox.vue';
+import ExportMenu from '~/components/Election/shell/ExportMenu.vue';
+import {searchPath} from '~/components/Election/shell/searchPath';
 
 // Хорооны зураг зөвхөн УБ-ын тойрог сонгоход хэрэгтэй.
 const MapUBKhoroo = defineAsyncComponent(() => import('~/components/Election/MapUBKhoroo.vue'));
@@ -145,6 +155,21 @@ function objectSelected(sType, feature = null, features = []) {
 function navigateToCrumb(index) {
   history.value = history.value.slice(0, index + 1);
   apply(history.value[index]);
+}
+
+let searchSequence = 0;
+
+async function handleSearchSelect(hit) {
+  const ticket = ++searchSequence;
+  const path = await searchPath(hit);
+  if (ticket !== searchSequence) return;
+  const target = path[path.length - 1];
+  // Аль хэдийн харж буй нэгж бол зөвхөн breadcrumb-ийг гүйцээнэ.
+  const same = unitKey(target.sType, target.feature) === unitKey(selectionType.value, selectionFeature.value);
+  if (same) target.features = selectionFeatures.value;
+  history.value = path;
+  if (!same) apply(target);
+  if (isPhone.value) window.scrollTo({top: 0, behavior: 'smooth'});
 }
 
 function handleDateSelected(date) {

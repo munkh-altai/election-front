@@ -15,6 +15,7 @@
 <script setup>
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
 import { message } from 'ant-design-vue';
+import { dashDate, dashDates, dashTick } from '~/components/Election/panels/dashState';
 import axios from '~/plugins/core/axios';
 
 defineProps({
@@ -40,6 +41,9 @@ const selectedDate = ref(null);
 const loading = ref(false);
 const failed = ref(false);
 let timer = null;
+
+watch(dates, (value) => { dashDates.value = value; }, { immediate: true });
+watch(selectedDate, (value) => { dashDate.value = value; }, { immediate: true });
 
 const dateOptions = computed(() => dates.value.map((d) => ({ value: d.ognoo, label: String(d.ognoo).slice(0, 10) })));
 
@@ -73,6 +77,7 @@ function handleDateChange() {
 async function tick() {
   await fetchDates(true);
   emit('refresh');
+  dashTick.value++;
 }
 
 function schedule() {

@@ -1,7 +1,8 @@
 <template>
-  <div class="bottom-bar h-full w-full relative px-2 overflow-hidden">
+  <div class="bottom-bar h-full w-full relative px-2 overflow-hidden" :class="{ 'bottom-bar--phone': isPhone }">
     <a-tabs v-model:activeKey="activeKey" size="small">
-      <template #rightExtra>
+      <!-- Утсан дээр товч табуудыг дардаг тул доор тусдаа мөрөнд гаргана. -->
+      <template v-if="!isPhone" #rightExtra>
         <label class="flex items-center gap-1 pl-2 text-xs whitespace-nowrap cursor-pointer">
           <a-switch v-model:checked="autoRotate" size="small" />
           <span>Автомат солих</span>
@@ -24,11 +25,16 @@
         <Usult class="tab-content overflow-y-auto" :refresh-tick="refreshTick" />
       </a-tab-pane>
     </a-tabs>
+    <label v-if="isPhone" class="flex flex-none items-center justify-end gap-1 py-1 text-xs cursor-pointer">
+      <a-switch v-model:checked="autoRotate" size="small" />
+      <span>Автомат солих</span>
+    </label>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch, onUnmounted } from 'vue';
+import { useMediaQuery } from '@vueuse/core';
 import CategoryChart from './CategoryChart.vue';
 import CandidateList from './CandidateList.vue';
 import TopAndWorst from './TopAndWorst.vue';
@@ -41,6 +47,8 @@ const props = defineProps({
   selectionFeatures: Array,
   refreshTick: Number,
 });
+
+const isPhone = useMediaQuery('(max-width: 767px)');
 
 // УБ-ын бүсэд малчны задаргаа харуулахгүй.
 const kinds = computed(() => (props.selectionType === 'section-ub'
@@ -79,3 +87,9 @@ watch(autoRotate, (on) => {
 
 onUnmounted(stop);
 </script>
+
+<style scoped>
+.bottom-bar--phone { display: flex; flex-direction: column; }
+/* map.scss-ийн .dash-bottom .ant-tabs-top { height: 100% }-ийг дарж, товчны мөрөнд зай үлдээнэ. */
+.bottom-bar--phone :deep(.ant-tabs-top) { flex: 1 1 0; height: auto; min-height: 0; }
+</style>

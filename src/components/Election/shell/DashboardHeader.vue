@@ -36,25 +36,27 @@ const { anyDemo } = useMeta();
 .dash-header__short { display: none; }
 .dash-header__crumbs { grid-area: crumbs; }
 .dash-header__demo { grid-area: demo; font-size: 11px; font-weight: 600; color: #ad4e00; background: #fff7e6; border: 1px solid #ffd591; border-radius: 4px; padding: 1px 6px; white-space: nowrap; }
-.dash-header__tools { grid-area: tools; min-width: 0; }
+.dash-header__tools { grid-area: tools; position: relative; display: flex; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
 .dash-header__user { grid-area: user; }
 
-@media (max-width: 1279px) {
+@media (max-width: 1599px) {
   .dash-header {
     grid-template-columns: auto minmax(0, 1fr) auto auto;
     grid-template-areas: "title demo . user" "crumbs crumbs tools tools";
   }
   .dash-header__demo { justify-self: start; }
 }
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .dash-header {
     grid-template-columns: auto minmax(0, 1fr) auto;
     grid-template-areas: "title demo user" "crumbs crumbs crumbs" "tools tools tools";
-    column-gap: 8px;
   }
+}
+@media (max-width: 767px) {
+  .dash-header { column-gap: 8px; }
   .dash-header__full { display: none; }
   .dash-header__short { display: inline; }
   .dash-header__demo { justify-self: end; font-size: 10px; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .dash-header__tools { display: flex; justify-content: flex-end; }
+  .dash-header__tools { gap: 4px; }
 }
 </style>

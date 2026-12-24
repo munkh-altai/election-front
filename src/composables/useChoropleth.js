@@ -46,8 +46,11 @@ export function useChoropleth(el, { zoomControl = true, onReady } = {}) {
   let rowByKey = new Map();
   let armed = null; // мэдрэгчтэй дэлгэц: эхний товшилт tooltip, хоёр дахь нь нэвтэрнэ
   let observer = null;
-  let lastSize = '';
+  let lastWidth = 0;
   let fitTarget = null;
+  let touched = false; // хэрэглэгч өөрөө zoom/чирсэн бол өндөр өөрчлөгдөхөд дахин тааруулахгүй
+  let fitting = false;
+  let fittedWithData = false;
 
   const keyOf = (feature) => String(feature.properties[LEVELS[view.level].prop]);
   const rowFor = (feature) => rowByKey.get(keyOf(feature));
@@ -69,6 +72,8 @@ export function useChoropleth(el, { zoomControl = true, onReady } = {}) {
     });
     layer.eachLayer((l) => {
       if (view.selectedId && keyOf(l.feature) === view.selectedId) l.bringToFront();
+      // өгөгдөл ирэхээс өмнө нээгдсэн tooltip хуучин агуулгатай үлддэг
+      if (l.isTooltipOpen?.()) l.getTooltip()?.update();
     });
   }
 
@@ -85,7 +90,27 @@ export function useChoropleth(el, { zoomControl = true, onReady } = {}) {
 
   function fit() {
     if (!map || !fitTarget?.isValid()) return;
-    map.fitBounds(fitTarget, { animate: false, padding: [12, 12] });
+    // контейнерийн эцсийн хэмжээгээр тооцно
+    map.invalidateSize({ animate: false });
+    const { x, y } = map.getSize();
+    if (!x || !y) return;
+    // Утсан дээр бүх улс нарийн дэлгэцийг дүүргэхээр нарийн алхамтай, захгүй тааруулна.
+    const tight = isMobile.value && view?.level === 'zone';
+    map.options.zoomSnap = tight ? 0.05 : 0.25;
+    fitting = true;
+    map.fitBounds(fitTarget, { animate: false, padding: tight ? [2, 2] : [8, 8] });
+    fitting = false;
+    map.options.zoomSnap = 0.25;
+  }
+
+  const hasRows = () => Boolean(layer) && rowByKey.size > 0;
+
+  function onData() {
+    restyle();
+    // эхний өгөгдөл ирэхэд эргэн тойрны блокууд өндрөө өөрчилдөг
+    if (fittedWithData || !hasRows()) return;
+    fittedWithData = true;
+    requestAnimationFrame(() => { if (!touched) fit(); });
   }
 
   function clear() {
@@ -130,7 +155,11 @@ export function useChoropleth(el, { zoomControl = true, onReady } = {}) {
       if (view.selectedId && keyOf(l.feature) === view.selectedId) bounds = l.getBounds().pad(0.8);
     });
     fitTarget = bounds;
+    touched = false;
+    fittedWithData = hasRows();
     fit();
+    // шинэ байрлал (flex өндөр, font) тогтсоны дараа дахин
+    requestAnimationFrame(() => { if (!touched) fit(); });
     drawLabels();
   }
 
@@ -144,14 +173,17 @@ export function useChoropleth(el, { zoomControl = true, onReady } = {}) {
     }).addTo(map);
     labels = L.layerGroup().addTo(map);
 
+    map.on('dragstart', () => { touched = true; });
+    map.on('zoomstart', () => { if (!fitting) touched = true; });
+
     observer = new ResizeObserver(([entry]) => {
       const { width, height } = entry.contentRect;
       if (!width || !height) return;
       map.invalidateSize({ animate: false });
       // утасны хаягийн мөр өндрийг өөрчлөхөд хэрэглэгчийн zoom-ыг алдагдуулахгүй
-      const size = String(Math.round(width));
-      if (size !== lastSize) fit();
-      lastSize = size;
+      if (Math.round(width) !== lastWidth) touched = false;
+      lastWidth = Math.round(width);
+      if (!touched) fit();
     });
     observer.observe(el.value);
     onReady?.(map);
@@ -165,7 +197,8 @@ export function useChoropleth(el, { zoomControl = true, onReady } = {}) {
     layer = null;
   });
 
-  watch([electionData, mapMode, mapParty], restyle);
+  watch(electionData, onData);
+  watch([mapMode, mapParty], restyle);
   watch(isMobile, drawLabels);
 
   return { legend, isMobile, show, clear };

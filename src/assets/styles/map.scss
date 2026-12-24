@@ -151,9 +151,10 @@
   }
 
   .dash-map {
-    height: 55vh;
-    height: 55dvh;
-    min-height: 320px;
+    // Монгол өргөнөөрөө ~2 дахин урт: утсан дээр намхан хайрцаг хоосон зайг багасгана.
+    height: 46vh;
+    height: 46dvh;
+    min-height: 300px;
   }
 
   .dash-bottom {

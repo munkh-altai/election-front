@@ -1,39 +1,46 @@
 <template>
   <div class="w-full px-2 overflow-y-auto">
-    <div class="flex items-center gap-2 pt-1">
-      <span class="text-xs font-bold">{{ levelTitle }}</span>
-      <DemoBadge metric="party_support" small />
-      <a-button v-if="rows.length && electionStatus.error" size="small" type="link" danger @click="retry">
-        Шинэчилж чадсангүй · Дахин
-      </a-button>
-    </div>
-    <BlockState :loading="!rows.length && (electionStatus.loading || !electionStatus.requested)"
-                :error="!rows.length && electionStatus.error" :empty="!rows.length" @retry="retry">
-      <a-tabs v-for="group in tabGroups" :key="group.join()" :default-active-key="group[0]" size="small"
-              destroy-inactive-tab-pane>
-        <a-tab-pane v-for="key in group" :key="key" :tab="TAB_LABELS[key]">
-          <div v-if="key === 'social' || key === 'all'" class="flex items-center gap-2 text-xs">
-            <span>Сошиал өнгө</span>
-            <DemoBadge metric="social_color" small />
-            <template v-if="key === 'all'">
-              <span>МАН гишүүд</span>
-              <DemoBadge metric="party_members" small />
-            </template>
+    <a-tabs v-for="(group, i) in tabGroups" :key="group.join()" :active-key="activeTab(group, i)" size="small"
+            destroy-inactive-tab-pane @change="(key) => { activeKeys[i] = key; }">
+      <a-tab-pane v-for="key in group" :key="key" :tab="TAB_LABELS[key]">
+        <!-- Хүн ам зүй нь намын мөрүүдээс хамаарахгүй (өөрийн төлөвтэй, бодит өгөгдөл). -->
+        <DemographyPanel v-if="key === 'demography'" :selection-type="selectionType"
+                         :selection-feature="selectionFeature" :selection-features="selectionFeatures"
+                         :refresh-tick="refreshTick" />
+        <template v-else>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold">{{ levelTitle }}</span>
+            <DemoBadge metric="party_support" small />
+            <a-button v-if="rows.length && electionStatus.error" size="small" type="link" danger @click="retry">
+              Шинэчилж чадсангүй · Дахин
+            </a-button>
           </div>
-          <a-table v-if="key === 'table'" :columns="columns" :data-source="tableData" :pagination="false" size="small"
-                   :scroll="{ x: 'max-content' }" />
-          <Chart v-else :options="chartOptions[key]" />
-        </a-tab-pane>
-      </a-tabs>
-    </BlockState>
+          <BlockState :loading="!rows.length && (electionStatus.loading || !electionStatus.requested)"
+                      :error="!rows.length && electionStatus.error" :empty="!rows.length" @retry="retry">
+            <div v-if="key === 'social' || key === 'all'" class="flex items-center gap-2 text-xs">
+              <span>Сошиал өнгө</span>
+              <DemoBadge metric="social_color" small />
+              <template v-if="key === 'all'">
+                <span>МАН гишүүд</span>
+                <DemoBadge metric="party_members" small />
+              </template>
+            </div>
+            <a-table v-if="key === 'table'" :columns="columns" :data-source="tableData" :pagination="false"
+                     size="small" :scroll="{ x: 'max-content' }" />
+            <Chart v-else :options="chartOptions[key]" />
+          </BlockState>
+        </template>
+      </a-tab-pane>
+    </a-tabs>
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, reactive } from 'vue';
 import { Chart } from 'highcharts-vue';
 import BlockState from '~/components/Election/ui/BlockState.vue';
 import DemoBadge from '~/components/Election/ui/DemoBadge.vue';
+import DemographyPanel from '~/components/Election/panels/DemographyPanel.vue';
 import { PARTIES, num } from '~/components/Election/panels/partyData';
 import Api, { electionStatus } from '~/api';
 import { electionData } from '~/store/useSiteSettings';
@@ -48,15 +55,19 @@ const props = defineProps({
   refreshTick: Number,
 });
 
-const TAB_LABELS = { base: 'Суурь өнгө', social: 'Сошиал өнгө', all: 'Бүгд', table: 'Тоон мэдээлэл' };
+const TAB_LABELS = { base: 'Суурь өнгө', demography: 'Хүн ам зүй', social: 'Сошиал өнгө', all: 'Бүгд', table: 'Тоон мэдээлэл' };
 const MEMBERS_COLOR = '#8f1425';
 
 const rows = computed(() => (Array.isArray(electionData.value) ? electionData.value : []));
 const retry = () => Api.retryElectionData();
 
 const tabGroups = computed(() => (props.onlyOronNutag && props.selectionType !== 'section-ub'
-  ? [['base', 'all'], ['social', 'table']]
-  : [['base', 'social', 'all', 'table']]));
+  ? [['base', 'demography', 'all'], ['social', 'table']]
+  : [['base', 'demography', 'social', 'all', 'table']]));
+
+// Нэгж солиход табуудын бүлэглэл өөрчлөгдсөн ч сонгосон табыг хадгална.
+const activeKeys = reactive([]);
+const activeTab = (group, i) => (group.includes(activeKeys[i]) ? activeKeys[i] : group[0]);
 
 // Нэгжийн нэрийг мөрийн өөрийнх нь түвшнээс (rep_id) авна: 0 = тойрог/бүс, 1 = аймаг эсвэл хороо, 2 = сум.
 function featureName(id) {
