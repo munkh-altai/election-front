@@ -119,7 +119,11 @@ const total = computed(() => {
   return sortedData.value.reduce((sum, item) => sum + item.cnt_base_red, 0);
 });
 
+let requestSeq = 0;
 async function fetchData() {
+  // Огноо ирэхээс өмнө (null) хүсэлт явуулахгүй; хуучирсан хариу шинийг дарахгүй.
+  if (!props.selectedDate) return;
+  const seq = ++requestSeq;
   try {
     let data;
     if (props.selectionType === 'country') {
@@ -129,6 +133,7 @@ async function fetchData() {
     } else if (props.selectionType === 'province') {
       data = await Api.getMailchinAimagDuuregData(props.selectionFeature.id, props.selectedDate);
     }
+    if (seq !== requestSeq || !Array.isArray(data)) return;
     generatedData.value = data;
     sortedData.value = [...generatedData.value].sort((a, b) => b.cnt_base_red - a.cnt_base_red);
   } catch (error) {
@@ -136,7 +141,7 @@ async function fetchData() {
   }
 }
 
-watch([() => props.selectionType, () => props.selectedDate], fetchData);
+watch([() => props.selectionType, () => props.selectedDate, () => props.selectionFeature?.id, () => props.selectionFeature?.section], fetchData);
 
 onMounted(fetchData);
 </script>
