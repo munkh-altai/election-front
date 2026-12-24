@@ -1,68 +1,35 @@
 <template>
-  <div class="h-full w-full  relative px-2 overflow-hidden">
-    <div class="h-full w-full  relative  overflow-hidden">
-      <a-tabs v-model:activeKey="activeKey"  size="small">
-        <a-tab-pane key="1" tab="Дэмжигчид" class="">
-          <div class="grid grid-cols-3 gap-2 tab-content">
+  <div class="bottom-bar h-full w-full relative px-2 overflow-hidden">
+    <a-tabs v-model:activeKey="activeKey" size="small">
+      <template #rightExtra>
+        <label class="flex items-center gap-1 pl-2 text-xs whitespace-nowrap cursor-pointer">
+          <a-switch v-model:checked="autoRotate" size="small" />
+          <span>Автомат солих</span>
+        </label>
+      </template>
 
-            <CategoryChart
-
-              :selectionType="selectionType"
-              :selectionFeature="selectionFeature"
-              :selectionFeatures="selectionFeatures"
-              :selectedDate="selectedDate"
-
-            ></CategoryChart>
-            <CategoryChartMalchin v-if="selectionType !== 'section-ub'"
-              :selectionType="selectionType"
-              :selectionFeature="selectionFeature"
-              :selectionFeatures="selectionFeatures"
-                                  :selectedDate="selectedDate"
-            ></CategoryChartMalchin>
-            <CategoryChartTursunNutag v-if="selectionType === 'section-ub'"
-              :selectionType="selectionType"
-              :selectionFeature="selectionFeature"
-              :selectionFeatures="selectionFeatures"
-                                      :selectedDate="selectedDate"
-            ></CategoryChartTursunNutag>
-
-            <CategoryChartYastan
-              :selectionType="selectionType"
-              :selectionFeature="selectionFeature"
-              :selectionFeatures="selectionFeatures"
-              :selectedDate="selectedDate"
-            ></CategoryChartYastan>
-          </div>
-        </a-tab-pane>
-        <a-tab-pane key="2" tab="Намын жагсаалт" class="">
-          <CandidateList class=" tab-content"></CandidateList>
-        </a-tab-pane>
-        <a-tab-pane key="3" tab="Шилдэг, Хамгийн муу" class="tab-content">
-          <TopAndWorst
-            :selectionType="selectionType"
-            :selectionFeature="selectionFeature"
-            :selectionFeatures="selectionFeatures"
-            :selectedDate="selectedDate"
-          ></TopAndWorst>
-        </a-tab-pane>
-        <a-tab-pane key="4" tab="Өсөлт" class="tab-content">
-          <Usult></Usult>
-        </a-tab-pane>
-      </a-tabs>
-    </div>
-    <div class="absolute top-0.5 right-0 z-20">
-      <inline-svg @click="pause" v-if="running" class="w-8 h-8 svg-icon cursor-pointer" src="/election/pause.svg"/>
-      <inline-svg @click="play" v-if="!running" class="w-8 h-8 svg-icon cursor-pointer" src="/election/play.svg"/>
-    </div>
+      <a-tab-pane key="1" tab="Дэмжигчид">
+        <div class="tab-content overflow-y-auto grid grid-cols-1 gap-2"
+             :class="selectionType === 'section-ub' ? 'sm:grid-cols-2' : 'sm:grid-cols-3'">
+          <CategoryChart v-for="kind in kinds" :key="kind" :kind="kind" v-bind="chartProps" />
+        </div>
+      </a-tab-pane>
+      <a-tab-pane key="2" tab="Намын жагсаалт">
+        <CandidateList class="tab-content" />
+      </a-tab-pane>
+      <a-tab-pane key="3" tab="Шилдэг, хамгийн сул">
+        <TopAndWorst class="tab-content overflow-y-auto" v-bind="chartProps" />
+      </a-tab-pane>
+      <a-tab-pane key="4" tab="Өсөлт">
+        <Usult class="tab-content overflow-y-auto" :refresh-tick="refreshTick" />
+      </a-tab-pane>
+    </a-tabs>
   </div>
 </template>
 
 <script setup>
-import {ref, onMounted, onUnmounted, defineProps} from 'vue';
+import { computed, ref, watch, onUnmounted } from 'vue';
 import CategoryChart from './CategoryChart.vue';
-import CategoryChartMalchin from './CategoryChartMalchin.vue';
-import CategoryChartTursunNutag from './CategoryChartTursunNutag.vue';
-import CategoryChartYastan from './CategoryChartYastan.vue';
 import CandidateList from './CandidateList.vue';
 import TopAndWorst from './TopAndWorst.vue';
 import Usult from './Usult.vue';
@@ -72,46 +39,43 @@ const props = defineProps({
   selectedDate: String,
   selectionFeature: Object,
   selectionFeatures: Array,
+  refreshTick: Number,
 });
 
+// УБ-ын бүсэд малчны задаргаа харуулахгүй.
+const kinds = computed(() => (props.selectionType === 'section-ub'
+  ? ['sector', 'tursun']
+  : ['sector', 'malchin', 'tursun']));
+
+const chartProps = computed(() => ({
+  selectionType: props.selectionType,
+  selectedDate: props.selectedDate,
+  selectionFeature: props.selectionFeature,
+  selectionFeatures: props.selectionFeatures,
+  refreshTick: props.refreshTick,
+}));
+
+// Киоск горим: анхдагчаар унтраалттай, сонголтыг хөтөч санана.
+const KIOSK_KEY = 'electionAutoRotate';
+const TAB_KEYS = ['1', '2', '3', '4'];
 const activeKey = ref('1');
-const running = ref(true);
+const autoRotate = ref(localStorage.getItem(KIOSK_KEY) === '1');
 let intervalId = null;
 
-const switchTab = () => {
-  if (activeKey.value === '1') {
-    activeKey.value = '2';
-  } else if (activeKey.value === '2') {
-    activeKey.value = '3';
-  } else if (activeKey.value === '3') {
-    activeKey.value = '1';
-  }
-};
-
-function play() {
-  if (!intervalId) {
-    intervalId = setInterval(switchTab, 10000);
-  }
-  running.value = true;
+function stop() {
+  clearInterval(intervalId);
+  intervalId = null;
 }
 
-function pause() {
-  if (intervalId) {
-    clearInterval(intervalId);
-    intervalId = null;
+watch(autoRotate, (on) => {
+  localStorage.setItem(KIOSK_KEY, on ? '1' : '0');
+  stop();
+  if (on) {
+    intervalId = setInterval(() => {
+      activeKey.value = TAB_KEYS[(TAB_KEYS.indexOf(activeKey.value) + 1) % TAB_KEYS.length];
+    }, 10000);
   }
-  running.value = false;
-}
+}, { immediate: true });
 
-onMounted(() => {
-  play();  // Start playing automatically when component is mounted
-});
-
-onUnmounted(() => {
-  pause();  // Clean up the interval when component is destroyed
-});
+onUnmounted(stop);
 </script>
-
-<style scoped lang="less">
-
-</style>

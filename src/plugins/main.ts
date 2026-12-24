@@ -9,10 +9,6 @@ import VueGtag from 'vue-gtag-next'
 import PortalVue from 'portal-vue'
 // import {i18n} from '~@lambda-platform/lambda-vue/src/locale';
 
-import {installDataGrid} from '@lambda-platform/lambda-vue/src/modules/datagrid';
-import {installDataForm} from '@lambda-platform/lambda-vue/src/modules/dataform';
-import {installNotification} from '@lambda-platform/lambda-vue/src/modules/notify';
-import {installKrud} from '@lambda-platform/lambda-vue/src/modules/krud';
 import { loadLocaleMessages } from '@lambda-platform/lambda-vue/src/locale'
 
 
@@ -25,13 +21,15 @@ import drilldown from 'highcharts/modules/drilldown';
 * Local plugins
 * */
 
-import apolloProvider from  "./core/apollo"
 import store from '../store/index';
 
-import { defineNuxtPlugin } from "#app";
+import { defineNuxtPlugin, addRouteMiddleware } from "#app";
 import { initInlineSvg } from "./core/inline-svg";
 import { initFilters } from "./core/filters";
 import { initAxios } from "./core/axios";
+// Lambda модуль хэрэггүй хуудсууд: самбар, нэвтрэх.
+const LIGHT_ROUTES = /^\/($|admin\/?$|auth(\/|$))/;
+
 declare interface AppState {
   theme?: string;
   darkTheme?: boolean;
@@ -90,15 +88,20 @@ export default defineNuxtPlugin(async ({ vueApp: app }) => {
   initFilters(app);
 
   /* LAMBDA */
-  installKrud(app)
   app.provide('customElementList', customElementList)
-  installDataForm(app)
-  installDataGrid(app)
-  installNotification(app)
+  let lambdaModules: Promise<void> | null = null
+  const loadLambdaModules = () => {
+    lambdaModules ||= import('./core/lambda')
+      .then(({ installLambdaModules }) => installLambdaModules(app))
+      .catch((e) => { lambdaModules = null; throw e })
+    return lambdaModules
+  }
+  // Хуудас зурагдахаас өмнө бүртгэж дуусгадаг тул <krud>/<dataform> ref-үүд өмнөх шигээ синхрон.
+  addRouteMiddleware('lambda-modules', async (to) => {
+    if (!LIGHT_ROUTES.test(to.path)) await loadLambdaModules()
+  }, { global: true })
 
   app.use(store);
-
-  app.use(apolloProvider);
 
   app.use(PortalVue);
 

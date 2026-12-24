@@ -1,108 +1,94 @@
+<!-- Толгой хэсэгт багтах удирдлага: өгөгдлийн огноо + автомат шинэчлэл. -->
 <template>
-  <div class="flex">
-    <div class="flex-grow border-bottom">
-
-    </div>
-    <div class="py-0.5 pr-2">
-      <a-select
-        v-model:value="selectedDate"
-        style="width: 200px;"
-        placeholder="Огноо"
-        @change="handleDateChange"
-        :loading="loading"
-      >
-        <a-select-option v-for="date in dataUpdates" :key="date.ognoo" :value="date.ognoo">
-          {{ formatDate(date.ognoo) }}
-        </a-select-option>
-      </a-select>
-    </div>
-    <div class="py-0.5 pr-2">
-      <a-select
-        v-model:value="selectedDuration"
-        style="width: 110px;"
-        placeholder="Өгөгдөл шинэчлэх"
-        @change="handleDateChange"
-        :loading="loading"
-      >
-        <a-select-option  :value="30">
-          30 минут
-        </a-select-option>
-        <a-select-option  :value="60">
-          1 цаг
-        </a-select-option>
-        <a-select-option  :value="360">
-          6 цаг
-        </a-select-option>
-      </a-select>
-    </div>
+  <div class="flex flex-wrap items-center justify-end gap-2 py-0.5 px-2">
+    <a-select v-model:value="selectedDate" class="w-36" placeholder="Огноо" aria-label="Өгөгдлийн огноо"
+              :loading="loading" :options="dateOptions" not-found-content="Огноо алга" @change="handleDateChange" />
+    <a-button v-if="failed" size="small" type="link" danger @click="fetchDates()">Дахин оролдох</a-button>
+    <label class="flex items-center gap-1 text-xs text-gray-500">
+      <span class="hidden sm:inline whitespace-nowrap">Автомат шинэчлэл</span>
+      <a-select v-model:value="minutes" class="w-24" aria-label="Автомат шинэчлэл" title="Автомат шинэчлэл"
+                :options="REFRESH_OPTIONS" />
+    </label>
   </div>
 </template>
 
 <script setup>
-import {ref, onMounted, defineEmits, watch, defineProps} from 'vue';
+import { computed, ref, watch, onMounted, onUnmounted } from 'vue';
+import { message } from 'ant-design-vue';
 import axios from '~/plugins/core/axios';
-import {message} from 'ant-design-vue';
-let reloadInterval = null;
-const dataUpdates = ref([]);
-const selectedDate = ref(null);
-const selectedDuration = ref(localStorage.getItem('selectedDuration') || 30);
-const loading = ref(false);
-const emit = defineEmits(['dateSelected']);
 
-const props = defineProps({
+defineProps({
   selectionType: String,
   selectionFeature: Object,
   selectionFeatures: Array,
 });
 
-const fetchDataUpdates = async () => {
-  loading.value = true;
-  try {
-    const response = await axios.get('/api/data_updates');
-    dataUpdates.value = response.data;
-    selectedDate.value = dataUpdates.value[0]?.ognoo || null; // Set default selected date
+const emit = defineEmits(['dateSelected', 'refresh']);
 
-    emit('dateSelected', selectedDate.value);
+const REFRESH_OPTIONS = [
+  { value: 0, label: 'Унтраах' },
+  { value: 5, label: '5 мин' },
+  { value: 15, label: '15 мин' },
+  { value: 30, label: '30 мин' },
+];
+const STORAGE_KEY = 'electionRefreshMinutes';
+
+const stored = localStorage.getItem(STORAGE_KEY);
+const minutes = ref(REFRESH_OPTIONS.some((o) => String(o.value) === stored) ? Number(stored) : 30);
+const dates = ref([]);
+const selectedDate = ref(null);
+const loading = ref(false);
+const failed = ref(false);
+let timer = null;
+
+const dateOptions = computed(() => dates.value.map((d) => ({ value: d.ognoo, label: String(d.ognoo).slice(0, 10) })));
+
+async function fetchDates(silent = false) {
+  if (!silent) loading.value = true;
+  try {
+    const { data } = await axios.get('/api/data_updates');
+    if (!Array.isArray(data)) throw new Error('Огнооны жагсаалт буруу');
+    // Хамгийн сүүлийн огноог үзэж байсан бол шинэ огноо гарахад дагаж шилжинэ.
+    const followLatest = !selectedDate.value || selectedDate.value === dates.value[0]?.ognoo;
+    dates.value = data;
+    failed.value = false;
+    const next = followLatest ? data[0]?.ognoo || null : selectedDate.value;
+    if (!silent || next !== selectedDate.value) {
+      selectedDate.value = next;
+      emit('dateSelected', next);
+    }
   } catch (error) {
-    message.error('Failed to fetch data updates');
+    console.warn('Огнооны жагсаалт татаж чадсангүй:', error?.message || error);
+    failed.value = !dates.value.length;
+    message.error('Огнооны жагсаалт татаж чадсангүй');
   } finally {
     loading.value = false;
   }
-};
+}
 
-const handleDateChange = (date) => {
+function handleDateChange() {
   emit('dateSelected', selectedDate.value);
-};
+}
 
-const formatDate = (dateString) => {
-  const date = new Date(dateString);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0'); // Months are zero-based
-  const day = String(date.getDate()).padStart(2, '0');
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
+async function tick() {
+  await fetchDates(true);
+  emit('refresh');
+}
 
-  return `${year}-${month}-${day} ${hours}:${minutes}`;
-};
+function schedule() {
+  clearInterval(timer);
+  timer = minutes.value ? setInterval(tick, minutes.value * 60000) : null;
+}
 
-
-const setReloadInterval = () => {
-  if (reloadInterval) {
-    clearInterval(reloadInterval);
-  }
-  if (selectedDuration.value) {
-    reloadInterval = setInterval(() => {
-      window.location.reload();
-    }, selectedDuration.value * 60000); // Convert minutes to milliseconds
-  }
-};
-
-watch(selectedDuration, (newDuration) => {
-  localStorage.setItem('selectedDuration', newDuration);
-  setReloadInterval();
+watch(minutes, (value) => {
+  localStorage.setItem(STORAGE_KEY, String(value));
+  schedule();
 });
+
 onMounted(() => {
-  fetchDataUpdates();
-  setReloadInterval();
+  fetchDates();
+  schedule();
 });
+
+onUnmounted(() => clearInterval(timer));
 </script>

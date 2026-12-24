@@ -1,88 +1,27 @@
+<!-- Хувийн жижиг цагираг (SVG). percent = null бол "–". -->
 <template>
-  <div class="chart-container">
-    <apexchart
-      type="radialBar"
-      :options="chartOptions"
-      :series="series"
-    />
-  </div>
+  <svg class="radial" viewBox="0 0 36 36" role="img" :aria-label="label">
+    <circle class="radial__track" cx="18" cy="18" r="15.5" />
+    <circle v-if="value" cx="18" cy="18" r="15.5" fill="none" :stroke="color" stroke-width="4"
+            pathLength="100" :stroke-dasharray="`${value} 100`" transform="rotate(-90 18 18)" />
+    <text x="18" y="21.5" text-anchor="middle" :fill="color">{{ label }}</text>
+  </svg>
 </template>
 
-<script>
-import { ref, watch, defineProps } from 'vue';
-import VueApexCharts from 'vue3-apexcharts';
+<script setup>
+import { computed } from 'vue';
 
-export default {
-  name: 'RadialBarChart',
-  components: {
-    apexchart: VueApexCharts,
-  },
-  props: {
-    color: String,
-    percent: Number,
-  },
-  setup(props) {
-    const series = ref([props.percent]);
-    const chartHeight = ref(30); // Fixed height
-    const chartWidth = ref(70); // Fixed width (more than height for rectangular shape)
-    const fontSize = ref('12px');
-    const chartOptions = ref({
-      chart: {
-        height: chartHeight.value,
-        width: chartWidth.value,
-        type: 'radialBar',
-      },
-      plotOptions: {
-        radialBar: {
-          hollow: {
-            size: '70%', // Adjust this value to change the hollow size and thus the radial bar width
-          },
-          track: {
-            show: true,
-            background: '#e7e7e7',
-            strokeWidth: '100%',
-            opacity: 1,
-            margin: 0, // margin is in pixels
-          },
-          dataLabels: {
-            show: true,
-            name: {
-              show: false, // Hide the name label
-            },
-            value: {
-              fontSize: fontSize.value, // Fixed font size
-              show: true,
-              offsetY: 4,
-              color: props.color, // Set the text color
-            },
-          },
-        },
-      },
-      colors: [props.color], // Set the radial bar color
-      labels: [], // No labels needed
-    });
+const props = defineProps({
+  color: { type: String, default: '#8c8c8c' },
+  percent: { type: [Number, String], default: null },
+});
 
-    // Watch for changes to the percent prop and update the series
-    watch(() => props.percent, (newVal) => {
-      series.value = [newVal];
-    });
-
-    return {
-      series,
-      chartOptions,
-    };
-  },
-};
+const value = computed(() => Math.min(100, Math.max(0, Number(props.percent) || 0)));
+const label = computed(() => (props.percent === null || props.percent === '' ? '–' : `${Math.round(value.value)}%`));
 </script>
 
 <style scoped>
-.chart-container {
-  width: 100px; /* Fixed width */
-  height: 50px; /* Fixed height */
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  vertical-align: middle;
-  padding-top: 15px;
-}
+.radial { width: 44px; height: 44px; flex: none; }
+.radial__track { fill: none; stroke: #e7e7e7; stroke-width: 4; }
+.radial text { font-size: 9px; font-weight: 700; }
 </style>

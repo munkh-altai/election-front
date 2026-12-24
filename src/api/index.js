@@ -1,128 +1,101 @@
 // api.js
+import { reactive } from 'vue';
 import axios from '~/plugins/core/axios';
 import store from '~/store';
+
+// Газрын зургийн мөрүүдийн (store.electionData) татаж буй төлөв — самбарын блокууд уншина.
+export const electionStatus = reactive({
+  requested: false,
+  loading: false,
+  error: false,
+});
+
+let electionSeq = 0;
+let lastElectionUrl = null;
+
+const hasDate = (timestamp) => timestamp !== null && timestamp !== undefined;
+
+async function get(url) {
+  try {
+    const response = await axios.get(url);
+    return response.data;
+  } catch (error) {
+    console.error(`API алдаа: ${url}`, error);
+    throw error;
+  }
+}
+
+// Store-д бичдэг хүсэлтүүд: зөвхөн хамгийн сүүлийн хүсэлтийн хариуг commit хийнэ.
+async function loadElection(url) {
+  const seq = ++electionSeq;
+  lastElectionUrl = url;
+  electionStatus.loading = true;
+  electionStatus.error = false;
+  try {
+    const data = await get(url);
+    if (!Array.isArray(data)) throw new Error(`Жагсаалт ирсэнгүй: ${url}`);
+    if (seq === electionSeq) store.commit('ELECTION_DATA', data);
+    return data;
+  } catch (error) {
+    if (seq === electionSeq) electionStatus.error = true;
+    throw error;
+  } finally {
+    if (seq === electionSeq) electionStatus.loading = false;
+  }
+}
+
+function election(path, timestamp) {
+  electionStatus.requested = true;
+  if (!hasDate(timestamp)) return Promise.resolve(null);
+  return loadElection(`${path}/${timestamp}`);
+}
+
+function category(path, timestamp) {
+  if (!hasDate(timestamp)) return Promise.resolve(null);
+  return get(`${path}/${timestamp}`);
+}
+
 class Api {
-
-
-  async getCountryData(timestamp) {
-    try {
-      const response = await axios.get(`/api/country/${timestamp}`);
-      store.commit('ELECTION_DATA', response.data);
-    } catch (error) {
-      console.error('Failed to fetch country data:', error);
-      throw error;
-    }
+  getCountryData(timestamp) {
+    return election('/api/country', timestamp);
   }
-  async getSectionData(zoneID, timestamp) {
-    try {
-      const response = await axios.get(`/api/zone/${zoneID}/${timestamp}`);
-
-      store.commit('ELECTION_DATA', response.data);
-    } catch (error) {
-      console.error('Failed to fetch country data:', error);
-      throw error;
-    }
+  getSectionData(zoneID, timestamp) {
+    return election(`/api/zone/${zoneID}`, timestamp);
   }
-  async getAimagDuuregData(aimagID, timestamp) {
-    try {
-      const response = await axios.get(`/api/aimag/${aimagID}/${timestamp}`);
-
-      store.commit('ELECTION_DATA', response.data);
-    } catch (error) {
-      console.error('Failed to fetch country data:', error);
-      throw error;
-    }
+  getAimagDuuregData(aimagID, timestamp) {
+    return election(`/api/aimag/${aimagID}`, timestamp);
+  }
+  retryElectionData() {
+    return lastElectionUrl ? loadElection(lastElectionUrl).catch(() => null) : Promise.resolve(null);
   }
 
-
-  async getSectorCountryData(timestamp) {
-    try {
-      const response = await axios.get(`/api/sector-country/${timestamp}`);
-      return response.data
-    } catch (error) {
-      console.error('Failed to fetch country data:', error);
-      throw error;
-    }
+  getSectorCountryData(timestamp) {
+    return category('/api/sector-country', timestamp);
   }
-  async getSectorSectionData(zoneID, timestamp) {
-    try {
-      const response = await axios.get(`/api/sector-zone/${zoneID}/${timestamp}`);
-
-      return response.data
-    } catch (error) {
-      console.error('Failed to fetch country data:', error);
-      throw error;
-    }
+  getSectorSectionData(zoneID, timestamp) {
+    return category(`/api/sector-zone/${zoneID}`, timestamp);
   }
-  async getSectorAimagDuuregData(aimagID, timestamp) {
-    try {
-      const response = await axios.get(`/api/sector-aimag/${aimagID}/${timestamp}`);
-
-      return response.data
-    } catch (error) {
-      console.error('Failed to fetch country data:', error);
-      throw error;
-    }
+  getSectorAimagDuuregData(aimagID, timestamp) {
+    return category(`/api/sector-aimag/${aimagID}`, timestamp);
   }
-  async getMailchinCountryData(timestamp) {
-    try {
-      const response = await axios.get(`/api/malchin-country/${timestamp}`);
-      return response.data
-    } catch (error) {
-      console.error('Failed to fetch country data:', error);
-      throw error;
-    }
+  getMailchinCountryData(timestamp) {
+    return category('/api/malchin-country', timestamp);
   }
-  async getMailchinSectionData(zoneID, timestamp) {
-    try {
-      const response = await axios.get(`/api/malchin-zone/${zoneID}/${timestamp}`);
-
-      return response.data
-    } catch (error) {
-      console.error('Failed to fetch country data:', error);
-      throw error;
-    }
+  getMailchinSectionData(zoneID, timestamp) {
+    return category(`/api/malchin-zone/${zoneID}`, timestamp);
   }
-  async getMailchinAimagDuuregData(aimagID, timestamp) {
-    try {
-      const response = await axios.get(`/api/malchin-aimag/${aimagID}/${timestamp}`);
-
-      return response.data
-    } catch (error) {
-      console.error('Failed to fetch country data:', error);
-      throw error;
-    }
+  getMailchinAimagDuuregData(aimagID, timestamp) {
+    return category(`/api/malchin-aimag/${aimagID}`, timestamp);
   }
-  async getTursunCountryData(timestamp) {
-    try {
-      const response = await axios.get(`/api/tursun-country/${timestamp}`);
-      return response.data
-    } catch (error) {
-      console.error('Failed to fetch country data:', error);
-      throw error;
-    }
+  getTursunCountryData(timestamp) {
+    return category('/api/tursun-country', timestamp);
   }
-  async getTursunSectionData(zoneID, timestamp) {
-    try {
-      const response = await axios.get(`/api/tursun-zone/${zoneID}/${timestamp}`);
-
-      return response.data
-    } catch (error) {
-      console.error('Failed to fetch country data:', error);
-      throw error;
-    }
+  getTursunSectionData(zoneID, timestamp) {
+    return category(`/api/tursun-zone/${zoneID}`, timestamp);
   }
-  async getTursunAimagDuuregData(aimagID, timestamp) {
-    try {
-      const response = await axios.get(`/api/tursun-aimag/${aimagID}/${timestamp}`);
-
-      return response.data
-    } catch (error) {
-      console.error('Failed to fetch country data:', error);
-      throw error;
-    }
+  getTursunAimagDuuregData(aimagID, timestamp) {
+    return category(`/api/tursun-aimag/${aimagID}`, timestamp);
   }
-
 }
 
 export default new Api();

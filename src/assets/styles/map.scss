@@ -1,64 +1,175 @@
+// Самбарын хуудасны бүтэц (pages/admin/index.vue).
+//   ≥1280px   — зүүн 8/12: зураг + нийлбэр + табууд; баруун 4/12: УБ зураг + дэлгэрэнгүй
+//   768–1279  — нэг багана: зураг → нийлбэр → табууд → дэлгэрэнгүй
+//   <768px    — наалддаг нийлбэр → зураг → табууд → УБ зураг; дэлгэрэнгүй нь bottom sheet
 
-.dashboard-page {
-  width: 100%;
-  height: calc(100vh - 46px);
-
+.dash {
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
-.side-part {
-  height: calc(100vh - 46px);
+.dash-top {
+  position: sticky;
+  top: 0;
+  z-index: 960;
 }
 
-.map {
-  height: 50%;
+.dash-main {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 8px;
+  height: calc(100vh - var(--dash-header, 48px));
+  height: calc(100dvh - var(--dash-header, 48px));
+  min-height: 720px; // намхан дэлгэц дээр таслахгүй, хуудас гүйнэ
 }
 
-#map, #map-ub {
-  width: 100%;
-  height: 100%;
+.dash-left,
+.dash-side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: #fff;
+}
 
-  svg {
-    path {
-      &:focus {
-        outline: none;
-      }
+// Зургийн өндрийг энэ хайрцаг тогтооно; доторх компонент 100% дүүргэнэ.
+.dash-map {
+  position: relative;
+  isolation: isolate; // leaflet-ийн z-index толгой/sheet-ийг дарахгүй
+  flex: 1 1 0;
+  min-height: 340px;
+
+  > * {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.dash-map,
+.dash-mini-map {
+  svg path:focus {
+    outline: none;
+  }
+}
+
+.dash-bottom {
+  flex: 1 1 0;
+  min-height: 320px;
+  overflow: hidden;
+
+  // BottomBar > div > div > a-tabs
+  .ant-tabs-top {
+    height: 100%;
+  }
+
+  .ant-tabs-content-holder {
+    overflow: auto;
+  }
+
+  .ant-tabs-content,
+  .ant-tabs-tabpane-active,
+  .tab-content {
+    height: 100%;
+  }
+}
+
+.dash-mini-map {
+  isolation: isolate;
+  flex: 0 0 45%;
+  min-height: 260px;
+
+  > * {
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.dash-detail {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  border-top: 2px solid #e5e7eb;
+}
+
+@media (max-width: 1279px) {
+  .dash-main {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+  }
+
+  .dash-map {
+    flex: none;
+    height: 60vh;
+    height: 60dvh;
+    min-height: 420px;
+  }
+
+  .dash-bottom {
+    flex: none;
+    height: 520px;
+  }
+
+  .dash-detail {
+    flex: none;
+    overflow: visible;
+  }
+
+  .dash-mini-map {
+    order: 1;
+    flex: none;
+    height: 420px;
+  }
+}
+
+@media (max-width: 767px) {
+  .dash-main {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom)); // "Дэлгэрэнгүй" бариулын зай
+  }
+
+  .dash-summary {
+    order: -1;
+    position: sticky;
+    top: var(--dash-header, 48px);
+    z-index: 940;
+    background: #fff;
+  }
+
+  // Нэг мөрт 4 нам, цагирагийг нууж намхан болгоно.
+  .dash-summary .summary-bar > .flex-col {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .dash-summary .summary-bar .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+
+    .radial {
+      display: none;
     }
   }
 
-  .label {
-    color: #ffffff !important;
-  }
-}
-
-.left-part {
-
-  .summary-bar {
-
+  .dash-map {
+    height: 55vh;
+    height: 55dvh;
+    min-height: 320px;
   }
 
-  .bottom-part {
-    height: calc(50% - 60px);
+  .dash-bottom {
+    height: 480px;
 
-    .ant-tabs {
-      height: 100%;
-      overflow: hidden;
-
-      .ant-tabs-content-holder {
-        height: calc(100% - 100px);
-
-        .ant-tabs-content {
-          height: 100%;
-
-          .tab-content {
-            height: 100%;
-          }
-        }
-      }
+    .tab-content.grid {
+      grid-template-columns: minmax(0, 1fr);
+      grid-auto-rows: minmax(300px, auto);
+      overflow-y: auto;
     }
+  }
 
+  .dash-mini-map {
+    height: 320px;
   }
 }
-
 
 .leaflet-control-attribution {
   display: none !important;
@@ -77,35 +188,6 @@
   display: none !important;
 }
 
-.map-back-btn {
-  margin-top: 3rem;
-}
-
 .leaflet-container a {
   color: var(--ant-primary-color) !important;
-}
-
-.leaflet-bottom.leaflet-right {
-  top: 0;
-  left: 0;
-  position: fixed;
-  display: flex;
-  height: 46px;
-  flex-direction: row-reverse;
-  justify-content: flex-end;
-  align-items: center;
-  width: auto;
-  .leaflet-control {
-    padding: 10px;
-    float: none;
-    clear: both;
-    font-size: 13px;
-  }
-  .leaflet-control:first-child {
-
-    a {
-      font-weight: bold; /* Additional unique style for the first child */
-    }
-  }
-
 }

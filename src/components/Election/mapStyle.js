@@ -1,181 +1,115 @@
+// Choropleth-ийн өнгө, шатлал, хэв маяг (цэвэр функцууд).
+import * as d3 from 'd3';
+import { PARTIES } from '~/composables/useMapMode';
+import { formatNumber } from '~/components/Election/mapUtils';
 
-export const blueStyle = {
-  color: '#ffffff',
-  weight: 1,
-  opacity: 1,
-  fillOpacity: 1,
-  stroke: true,
-  dashArray: null,
-  fillColor: '#1a6aff', // Same as color to fill
-  fill: true,
-  lineCap: 'round',
-  lineJoin: 'round',
-  strokeColor: '#1a6aff' // White stroke color
-};
+export const NO_DATA_COLOR = '#f0f0f0';
 
-export const redStyle = {
-  color: '#ff4a43',
-  weight: 1,
-  opacity: 1,
-  fillOpacity: 1,
-  stroke: true,
-  dashArray: null,
-  fillColor: '#ff4a43', // Same as color to fill
-  fill: true,
-  lineCap: 'round',
-  lineJoin: 'round',
-  strokeColor: '#1a6aff' // White stroke color
-};
-export const whiteStyle = {
-  color: '#ff4a43',
-  weight: 1,
-  opacity: 1,
-  fillOpacity: 1,
-  stroke: true,
-  dashArray: null,
-  fillColor: '#ffffff', // Same as color to fill
-  fill: true,
-  lineCap: 'round',
-  lineJoin: 'round',
-  strokeColor: '#1a6aff' // White stroke color
-};
+const BASE = { color: '#4b5563', weight: 1, opacity: 0.75, fill: true, fillOpacity: 0.85, dashArray: null };
+export const noDataStyle = { ...BASE, fillColor: NO_DATA_COLOR, dashArray: '3 3' };
+export const selectedStyle = { color: '#111827', weight: 3.5, opacity: 1, dashArray: null };
+export const backgroundStyle = { color: '#9ca3af', weight: 1, fill: true, fillColor: '#ffffff', fillOpacity: 0.35 };
 
-export function getStyle(feature) {
+const tint = (color, t) => d3.interpolateRgb('#ffffff', color)(t);
 
-  if (feature.properties.section === "2") {
-
-    return {
-      ...redStyle,
-      fillOpacity: 0.3
-    }
-  }
-  return redStyle;
+// Тэргүүлэгч нам, 1 ба 2-р байрын зөрүү (пунктээр). Өгөгдөлгүй бол null.
+export function partyResult(row) {
+  const total = Number(row?.cnt_pupil) || 0;
+  if (!total) return null;
+  const parties = PARTIES.map((p) => {
+    const count = Number(row[`cnt_base_${p.key}`]) || 0;
+    return { ...p, count, share: (count / total) * 100 };
+  });
+  const [first, second] = [...parties].sort((a, b) => b.count - a.count);
+  if (!first.count) return null;
+  return { parties, leader: first, margin: first.share - second.share };
 }
 
-export function getStyleSection(feature, sections) {
+const MARGIN_CLASSES = [
+  { max: 5, t: 0.3, label: '< 5' },
+  { max: 10, t: 0.5, label: '5 – 10' },
+  { max: 20, t: 0.72, label: '10 – 20' },
+  { max: Infinity, t: 0.95, label: '> 20' },
+];
+const marginClass = (margin) => MARGIN_CLASSES.find((c) => margin < c.max) ?? MARGIN_CLASSES.at(-1);
 
-  const sectionIndex = sections.findIndex(s=>feature.properties.section.toString() === s.zone_id.toString());
+const PARTY_TITLES = {
+  red: 'МАН-ын дэмжлэг, %',
+  blue: 'АН-ын дэмжлэг, %',
+  busad: 'Бусад намын дэмжлэг, %',
+  saaral: 'Шийдээгүй сонгогч, %',
+};
 
-  if(sectionIndex >= 0){
-
-    let fillOpacity = 0;
-    const zone = sections[sectionIndex];
-
-    const percent = zone.cnt_base_red/(zone.cnt_pupil/100);
-
-    if(percent < 10) {
-      fillOpacity = 0
-    } else  if(percent >= 10 && percent < 20) {
-      fillOpacity = 0.3
-    } else  if(percent >= 20 && percent < 30) {
-      fillOpacity = 0.4
-    } else  if(percent >= 30 && percent < 40) {
-      fillOpacity = 0.6
-    } else  if(percent >= 40 && percent < 50) {
-      fillOpacity = 0.7
-    } else  if(percent >= 50 && percent < 60) {
-      fillOpacity = 0.8
-    } else  if(percent >= 60) {
-      fillOpacity = 1
-    }
-
-    return {
-      ...redStyle,
-      fillOpacity: fillOpacity,
-
-    }
-  } else {
-
-    return {
-      ...redStyle,
-      fillOpacity: 0
-    }
-
-  }
-
+// Quantile шатлал: хамгийн ихдээ 5 анги; бүгд тэнцүү бол 1 анги, хоосон бол анги байхгүй.
+function quantileScale(values, colorAt, format, round) {
+  if (!values.length) return { color: () => null, items: [] };
+  const [min, max] = d3.extent(values);
+  const k = Math.min(5, new Set(values).size);
+  const breaks = k < 2
+    ? []
+    : [...new Set(d3.scaleQuantile(values, d3.range(k)).quantiles().map(round))].filter((v) => v > min && v <= max);
+  const n = breaks.length + 1;
+  const colors = d3.range(n).map((i) => colorAt(n === 1 ? 0.6 : i / (n - 1)));
+  const items = colors.map((color, i) => {
+    let label;
+    if (n === 1) label = min === max ? format(min) : `${format(min)} – ${format(max)}`;
+    else if (i === 0) label = `< ${format(breaks[0])}`;
+    else if (i === n - 1) label = `≥ ${format(breaks[i - 1])}`;
+    else label = `${format(breaks[i - 1])} – ${format(breaks[i])}`;
+    return { color, label };
+  });
+  return { color: (v) => colors[d3.bisectRight(breaks, v)], items };
 }
 
-export function getStyleProvince(feature, rows) {
+/**
+ * rows — шатлал тооцох мөрүүд (одоо харагдаж буй нэгжүүд).
+ * Буцаах: { style(row), legend: { title, items, groups, demo } }
+ */
+export function buildScale(mode, partyKey, rows) {
+  const fill = (fillColor) => (fillColor ? { ...BASE, fillColor } : noDataStyle);
 
-  const index = rows.findIndex(s=>feature.properties.id.toString() === s.aimag_id.toString());
-
-  if(index >= 0){
-
-    let fillOpacity = 0;
-    const row = rows[index];
-
-    const percent = row.cnt_base_red/(row.cnt_pupil/100);
-
-    if(percent < 10) {
-      fillOpacity = 0
-    } else  if(percent >= 10 && percent < 20) {
-      fillOpacity = 0.3
-    } else  if(percent >= 20 && percent < 30) {
-      fillOpacity = 0.4
-    } else  if(percent >= 30 && percent < 40) {
-      fillOpacity = 0.6
-    } else  if(percent >= 40 && percent < 50) {
-      fillOpacity = 0.7
-    } else  if(percent >= 50 && percent < 60) {
-      fillOpacity = 0.8
-    } else  if(percent >= 60) {
-      fillOpacity = 1
-    }
-
+  if (mode === 'voters') {
+    const ramp = d3.interpolateRgb('#e6eef5', '#1f4260');
+    const scale = quantileScale(
+      rows.map((r) => Number(r.cnt_pupil) || 0).filter((v) => v > 0),
+      ramp, formatNumber, Math.ceil,
+    );
     return {
-      ...redStyle,
-      fillOpacity: fillOpacity,
-
-    }
-  } else {
-
-    return {
-      ...redStyle,
-      fillOpacity: 0
-    }
-
+      style: (row) => fill(Number(row?.cnt_pupil) > 0 ? scale.color(Number(row.cnt_pupil)) : null),
+      legend: { title: 'Сонгогчийн тоо', items: scale.items, groups: null, demo: false },
+    };
   }
 
-}
-
-export function getStyleSoum(feature, rows) {
-  const index = rows.findIndex(s=>(feature.properties.id ?? feature.properties.NAME).toString() === s.soum_id.toString());
-
-  if(index >= 0){
-
-    let fillOpacity = 0;
-    const row = rows[index];
-
-    const percent = row.cnt_base_red/(row.cnt_pupil/100);
-
-    if(percent < 10) {
-      fillOpacity = 0
-    } else  if(percent >= 10 && percent < 20) {
-      fillOpacity = 0.3
-    } else  if(percent >= 20 && percent < 30) {
-      fillOpacity = 0.4
-    } else  if(percent >= 30 && percent < 40) {
-      fillOpacity = 0.6
-    } else  if(percent >= 40 && percent < 50) {
-      fillOpacity = 0.7
-    } else  if(percent >= 50 && percent < 60) {
-      fillOpacity = 0.8
-    } else  if(percent >= 60) {
-      fillOpacity = 1
-    }
-
+  if (mode === 'party') {
+    const party = PARTIES.find((p) => p.key === partyKey) ?? PARTIES[0];
+    const share = (row) => partyResult(row)?.parties.find((p) => p.key === party.key).share;
+    const round1 = (v) => Math.round(v * 10) / 10;
+    const scale = quantileScale(
+      rows.map(share).filter((v) => v !== undefined).map(round1),
+      (t) => tint(party.color, 0.15 + t * 0.85), (v) => v.toFixed(1), round1,
+    );
     return {
-      ...redStyle,
-      fillOpacity: fillOpacity,
-
-    }
-  } else {
-
-    return {
-      ...redStyle,
-      fillOpacity: 0
-    }
-
+      style: (row) => {
+        const v = share(row);
+        return fill(v === undefined ? null : scale.color(round1(v)));
+      },
+      legend: { title: PARTY_TITLES[party.key], items: scale.items, groups: null, demo: true },
+    };
   }
 
+  return {
+    style: (row) => {
+      const result = partyResult(row);
+      return fill(result ? tint(result.leader.color, marginClass(result.margin).t) : null);
+    },
+    legend: {
+      title: 'Тэргүүлж буй нам · зөрүү',
+      items: [],
+      groups: {
+        columns: MARGIN_CLASSES.map((c) => c.label),
+        rows: PARTIES.map((p) => ({ label: p.label, colors: MARGIN_CLASSES.map((c) => tint(p.color, c.t)) })),
+      },
+      demo: true,
+    },
+  };
 }

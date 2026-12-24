@@ -1,67 +1,47 @@
 <template>
-  <div class="chart-container">
-    <Chart :options="chartOptions" />
+  <div>
+    <div class="flex items-center gap-2 mb-1">
+      <span class="text-xs font-bold">Дэмжигчийн өсөлт</span>
+      <DemoBadge metric="growth" small />
+    </div>
+    <BlockState :loading="loading" :error="error && !rows.length" :empty="!points.length"
+                empty-text="Өсөлтийн өгөгдөл алга" @retry="reload">
+      <Chart :options="chartOptions" />
+    </BlockState>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
-import axios from 'axios';
+import { computed, toRef } from 'vue';
 import { Chart } from 'highcharts-vue';
+import BlockState from '~/components/Election/ui/BlockState.vue';
+import DemoBadge from '~/components/Election/ui/DemoBadge.vue';
+import { useFetchRows } from '~/components/Election/panels/useFetchRows';
+import axios from '~/plugins/core/axios';
 
-// Define the chart options
-const chartOptions = ref({
-  chart: {
-    type: 'area'
-  },
-  title: {
-    text: 'Өсөлт'
-  },
-  xAxis: {
-    type: 'datetime',
-    title: {
-      text: 'Огноо'
-    }
-  },
-  yAxis: {
-    title: {
-      text: 'Дэмжигч'
-    }
-  },
-  series: [{
-    name: 'Дэмжигч',
-    data: []
-  }]
+const props = defineProps({
+  refreshTick: Number,
 });
 
-// Function to fetch data from the API
-const fetchData = async () => {
-  try {
-    const response = await axios.get('/api/usult');
-    const data = response.data.map(item => [new Date(item.ognoo).getTime(), item.too]);
+const { rows, loading, error, reload } = useFetchRows(
+  () => () => axios.get('/api/usult').then((response) => response.data),
+  [],
+  toRef(props, 'refreshTick'),
+);
 
-    // Графикийг 0-ээс эхлүүлэх цэг: эхний өгөгдлөөс 1 өдрийн өмнө (өмнө нь 2024-05-01 гэж хатуу бичигдсэн байсан)
-    const specificDate = data.length ? Math.min(...data.map(d => d[0])) - 864e5 : Date.now();
-    if (!data.some(item => item[0] === specificDate)) {
-      data.push([specificDate, 0]);
-    }
+const points = computed(() => rows.value
+  .map((item) => [new Date(item.ognoo).getTime(), Number(item.too)])
+  .filter(([time, value]) => Number.isFinite(time) && Number.isFinite(value))
+  .sort((a, b) => a[0] - b[0]));
 
-    // Sort the data to ensure the x-axis is in chronological order
-    data.sort((a, b) => a[0] - b[0]);
-
-    chartOptions.value.series[0].data = data;
-  } catch (error) {
-    console.error('Error fetching data:', error);
-  }
-};
-
-// Fetch data on component mount
-onMounted(fetchData);
+const chartOptions = computed(() => ({
+  chart: { type: 'area', height: 260 },
+  title: { text: '' },
+  credits: { enabled: false },
+  legend: { enabled: false },
+  xAxis: { type: 'datetime', labels: { format: '{value:%m/%d}' } },
+  yAxis: { min: 0, title: { text: 'Дэмжигч' } },
+  tooltip: { xDateFormat: '%Y-%m-%d' },
+  series: [{ type: 'area', name: 'Дэмжигч', color: '#13a8a8', fillOpacity: 0.25, data: points.value }],
+}));
 </script>
-
-<style scoped>
-.chart-container {
-  width: 100%;
-  height: 400px;
-}
-</style>

@@ -41,13 +41,15 @@ export default defineNuxtConfig({
 
     buildAssetsDir:"lambda_admin/",
     head: {
+      htmlAttrs: { lang: 'mn' },
+      title: process.env.LAMBDA_TITLE || 'Сонгуулийн аналитик 2027',
       meta: [
         { name: "charset", content: "utf-8" },
-        { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1" },
+        { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
         { name: "description", content: process.env.LAMBDA_DESCRIPTION  },
         { name: "og:url", content: process.env.LAMBDA_FAVICON },
         { name: "og:type", content: "article" },
-        { name: "og:title", content: process.env.LAMBDA_TITLE },
+        { name: "og:title", content: process.env.LAMBDA_TITLE || "Сонгуулийн аналитик 2027" },
         { name: "og:description", content: process.env.LAMBDA_DESCRIPTION },
         { name: "og:image", content: process.env.LAMBDA_FAVICON},
       ],
@@ -56,6 +58,15 @@ export default defineNuxtConfig({
         { rel: 'stylesheet', href: '/assets/lambda/fonts/flaticons/flaticons.css' },
         { rel: 'stylesheet', href: '/assets/lambda/fonts/themify/themify-icons.css' },
       ],
+    },
+  },
+  hooks: {
+    // Lazy chunk-уудыг урьдчилж татахгүй (prefetch нь самбарт ckeditor, JsonEditor г.м. 100 гаруй файл татдаг байсан).
+    'build:manifest'(manifest) {
+      for (const file of Object.values(manifest)) {
+        file.prefetch = false;
+        file.dynamicImports = [];
+      }
     },
   },
   dir: {
