@@ -10,6 +10,7 @@ const day = (date) => String(date || '').slice(0, 10);
 // Хуудасны callData()-тай ижил түвшний зам.
 function levelPath(type, feature) {
   if (type === 'country') return '/api/country';
+  if (type === 'capital') return '/api/capital';
   if ((type === 'section' || type === 'section-ub') && feature?.section) return `/api/zone/${feature.section}`;
   if (type === 'province' && feature?.id != null) return `/api/aimag/${feature.id}`;
   if (type === 'soum' && feature) {

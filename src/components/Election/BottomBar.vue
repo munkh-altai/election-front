@@ -11,7 +11,7 @@
 
       <a-tab-pane key="1" tab="Дэмжигчид">
         <div class="tab-content overflow-y-auto grid grid-cols-1 gap-2"
-             :class="selectionType === 'section-ub' ? 'sm:grid-cols-2' : 'sm:grid-cols-3'">
+             :class="['capital', 'section-ub'].includes(selectionType) ? 'sm:grid-cols-2' : 'sm:grid-cols-3'">
           <CategoryChart v-for="kind in kinds" :key="kind" :kind="kind" v-bind="chartProps" />
         </div>
       </a-tab-pane>
@@ -50,8 +50,8 @@ const props = defineProps({
 
 const isPhone = useMediaQuery('(max-width: 767px)');
 
-// УБ-ын бүсэд малчны задаргаа харуулахгүй.
-const kinds = computed(() => (props.selectionType === 'section-ub'
+// Нийслэл болон УБ-ын бүсэд малчны задаргаа харуулахгүй.
+const kinds = computed(() => (['capital', 'section-ub'].includes(props.selectionType)
   ? ['sector', 'tursun']
   : ['sector', 'malchin', 'tursun']));
 

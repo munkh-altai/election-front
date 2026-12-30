@@ -1,11 +1,11 @@
-<!-- Улаанбаатарын нэг тойргийн хороод. -->
+<!-- Нийслэл: Улаанбаатарын бүсүүд (8–13) → нэг бүсийн хороод. -->
 <template>
   <div class="election-map">
     <div ref="el" class="election-map__canvas" />
 
     <div class="election-map__top">
       <MapModeToggle />
-      <button v-if="crumb" type="button" class="election-map__back" @click="emit('objectSelected', 'country', null)">← {{ crumb }}</button>
+      <button v-if="crumb" type="button" class="election-map__back" @click="emit('objectSelected', DASH_ROOT, null)">← {{ crumb }}</button>
     </div>
 
     <MapLegend class="election-map__legend" :legend="legend" :mobile="isMobile" />
@@ -18,6 +18,7 @@ import MapModeToggle from '~/components/Election/MapModeToggle.vue';
 import MapLegend from '~/components/Election/MapLegend.vue';
 import { useChoropleth } from '~/composables/useChoropleth';
 import { loadJson, sectionOfDistrict, UB_DISTRICTS } from '~/components/Election/mapUtils';
+import { DASH_ROOT, ROOT_LABEL } from '~/components/Election/scope';
 
 const props = defineProps({
   selectionType: String,
@@ -38,8 +39,32 @@ const { legend, isMobile, show } = useChoropleth(el, {
   },
 });
 
+async function showCapital(ticket) {
+  const sections = await loadJson('Ulaanbaatar.json');
+  if (ticket !== sequence || currentKey === 'capital') return;
+  currentKey = 'capital';
+  crumb.value = '';
+  show({
+    level: 'zone',
+    features: sections.features,
+    name: (f) => `${f.properties.section}-р бүс`,
+    subtitle: (f) => f.properties.name,
+    label: (f) => `${f.properties.section}-р бүс`,
+    hint: 'Дарж хороодыг үзнэ',
+    onSelect: (f) => emit('objectSelected', 'section-ub', f.properties),
+  });
+}
+
 async function sync() {
   const feature = props.selectionFeature;
+  if (props.selectionType === 'capital') {
+    try {
+      await showCapital(++sequence);
+    } catch (error) {
+      console.error('Нийслэлийн зураг ачаалж чадсангүй', error);
+    }
+    return;
+  }
   if (!feature || !['section-ub', 'khoroo'].includes(props.selectionType)) return;
   const ticket = ++sequence;
   const khorooId = String((props.selectionType === 'khoroo' ? feature.id ?? feature.khorooId : feature.khorooId) ?? '');
@@ -59,7 +84,7 @@ async function sync() {
     const key = `${section}|${khorooId}`;
     if (key === currentKey) return;
     currentKey = key;
-    crumb.value = `${section}-р бүс`;
+    crumb.value = DASH_ROOT === 'capital' ? ROOT_LABEL : `${section}-р бүс`;
 
     const features = khoroos.features.filter((f) => districts.includes(f.properties.name_desc));
     show({

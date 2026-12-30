@@ -2,7 +2,7 @@
   <header class="dash-header">
     <h1 class="dash-header__title">
       <img src="/election/election.png" alt="" />
-      <span class="dash-header__full">Сонгуулийн аналитик 2027</span>
+      <span class="dash-header__full">{{ ROOT_TITLE }}</span>
       <span class="dash-header__short">Аналитик 2027</span>
     </h1>
     <Breadcrumbs class="dash-header__crumbs" :items="crumbs" @navigate="(i) => $emit('navigate', i)" />
@@ -18,6 +18,7 @@
 import Breadcrumbs from './Breadcrumbs.vue';
 import UserMenu from './UserMenu.vue';
 import { useMeta } from '~/composables/useMeta';
+import { ROOT_TITLE } from '~/components/Election/scope';
 
 defineProps({ crumbs: { type: Array, required: true } });
 defineEmits(['navigate']);

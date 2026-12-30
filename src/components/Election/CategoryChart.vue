@@ -55,6 +55,7 @@ const TURSUN = {
   metric: 'birthplace',
   label: 'aimag',
   country: 'getTursunCountryData',
+  capital: 'getTursunCapitalData',
   section: 'getTursunSectionData',
   province: 'getTursunAimagDuuregData',
 };
@@ -65,6 +66,7 @@ const KINDS = {
     metric: 'sector',
     label: 'org_sector',
     country: 'getSectorCountryData',
+    capital: 'getSectorCapitalData',
     section: 'getSectorSectionData',
     province: 'getSectorAimagDuuregData',
   },
@@ -73,6 +75,7 @@ const KINDS = {
     metric: 'malchin',
     label: 'rep_caption',
     country: 'getMailchinCountryData',
+    capital: 'getMailchinCapitalData',
     section: 'getMailchinSectionData',
     province: 'getMailchinAimagDuuregData',
   },
@@ -98,6 +101,7 @@ function getRequest() {
   if (!date) return null;
   const kind = config.value;
   if (type === 'country') return () => Api[kind.country](date);
+  if (type === 'capital') return () => Api[kind.capital](date);
   if ((type === 'section' || type === 'section-ub') && feature?.section) {
     return () => Api[kind.section](feature.section, date);
   }

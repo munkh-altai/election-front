@@ -21,6 +21,7 @@ import { DownloadOutlined, FileExcelOutlined, PictureOutlined } from '@ant-desig
 import { exportCharts, exportCsv } from '~/utils/export';
 import { useMeta } from '~/composables/useMeta';
 import { electionStatus } from '~/api';
+import { ROOT_LABEL } from '~/components/Election/scope';
 import { electionData } from '~/store/useSiteSettings';
 
 const props = defineProps({
@@ -35,7 +36,7 @@ const busy = ref(false);
 
 const context = () => ({
   level: props.level,
-  name: props.name || 'Улс',
+  name: props.name || ROOT_LABEL,
   date: String(props.date ?? '').slice(0, 10),
 });
 

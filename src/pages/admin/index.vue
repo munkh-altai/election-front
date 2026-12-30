@@ -74,37 +74,39 @@ import TopMenu from '~/components/Election/TopMenu.vue';
 import SummaryBar from '~/components/Election/SummaryBar.vue';
 import SideBar from '~/components/Election/SideBar.vue';
 import BottomBar from '~/components/Election/BottomBar.vue';
-import MapUB from '~/components/Election/MapUB.vue';
-import Map from '~/components/Election/Map.vue';
+import {DASH_ROOT, ROOT_LABEL} from '~/components/Election/scope';
 import DashboardHeader from '~/components/Election/shell/DashboardHeader.vue';
 import DetailSheet from '~/components/Election/shell/DetailSheet.vue';
 import SearchBox from '~/components/Election/shell/SearchBox.vue';
 import ExportMenu from '~/components/Election/shell/ExportMenu.vue';
 import {searchPath} from '~/components/Election/shell/searchPath';
 
-// Хорооны зураг зөвхөн УБ-ын тойрог сонгоход хэрэгтэй.
+// Нийслэлийн горимд улсын зураг огт ачаалагдахгүй.
 const MapUBKhoroo = defineAsyncComponent(() => import('~/components/Election/MapUBKhoroo.vue'));
+const Map = defineAsyncComponent(() => import('~/components/Election/Map.vue'));
+const MapUB = defineAsyncComponent(() => import('~/components/Election/MapUB.vue'));
 
-const LEVELS = {country: 0, section: 1, 'section-ub': 1, province: 2, soum: 3, khoroo: 3};
+const LEVELS = {country: 0, capital: 0, section: 1, 'section-ub': 1, province: 2, soum: 3, khoroo: 3};
+const isRoot = (sType) => LEVELS[sType] === 0;
 
-const selectionType = ref('country');
+const selectionType = ref(DASH_ROOT);
 const selectionFeature = ref(null);
 const selectionFeatures = ref([]);
 const selectedDate = ref(null);
 const onlyOronNutag = ref(false);
 const refreshTick = ref(0);
-// Навигацийн стек: түвшин бүрд нэг {sType, feature, features}. Эхнийх нь үргэлж улс.
-const history = ref([{sType: 'country', feature: null, features: []}]);
+// Навигацийн стек: түвшин бүрд нэг {sType, feature, features}. Эхнийх нь үргэлж улс/нийслэл.
+const history = ref([{sType: DASH_ROOT, feature: null, features: []}]);
 
 const isPhone = useMediaQuery('(max-width: 767px)');
 const headerEl = ref(null);
 const {height: headerHeight} = useElementSize(headerEl, {width: 0, height: 48}, {box: 'border-box'});
 
-const isMainMap = computed(() => !['section-ub', 'khoroo'].includes(selectionType.value));
+const isMainMap = computed(() => !['capital', 'section-ub', 'khoroo'].includes(selectionType.value));
 const showMiniMap = computed(() => !onlyOronNutag.value && selectionType.value === 'country');
 
 const sideBarProps = computed(() => ({
-  onlyOronNutag: onlyOronNutag.value || selectionType.value !== 'country',
+  onlyOronNutag: onlyOronNutag.value || selectionType.value !== 'country' || DASH_ROOT === 'capital',
   selectionType: selectionType.value,
   selectionFeatures: selectionFeatures.value,
   selectionFeature: selectionFeature.value,
@@ -112,7 +114,7 @@ const sideBarProps = computed(() => ({
 }));
 
 function labelOf({sType, feature}) {
-  if (sType === 'country') return 'Улс';
+  if (isRoot(sType)) return sType === 'capital' ? ROOT_LABEL : 'Улс';
   const name = feature?.name_MN || feature?.NAME || feature?.name;
   if (LEVELS[sType] === 1) return `${feature?.section}-р бүс`;
   if (sType === 'province') return name ? `${name} аймаг` : 'Аймаг';
@@ -121,7 +123,7 @@ function labelOf({sType, feature}) {
 }
 
 const crumbs = computed(() => history.value.map(labelOf));
-const currentTitle = computed(() => selectionType.value === 'country' ? '' : crumbs.value[crumbs.value.length - 1]);
+const currentTitle = computed(() => isRoot(selectionType.value) ? '' : crumbs.value[crumbs.value.length - 1]);
 
 function onlyOronNutagChanged(v) {
   onlyOronNutag.value = v;
@@ -191,7 +193,9 @@ async function callData() {
   const type = selectionType.value;
   const feature = selectionFeature.value;
   try {
-    if (type === 'country') {
+    if (type === 'capital') {
+      await Api.getCapitalData(date);
+    } else if (type === 'country') {
       await Api.getCountryData(date);
     } else if (type === 'section' || type === 'section-ub') {
       await Api.getSectionData(feature.section, date);

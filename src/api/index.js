@@ -59,6 +59,10 @@ class Api {
   getCountryData(timestamp) {
     return election('/api/country', timestamp);
   }
+  // Нийслэл: Улаанбаатарын бүсүүд (8–13)
+  getCapitalData(timestamp) {
+    return election('/api/capital', timestamp);
+  }
   getSectionData(zoneID, timestamp) {
     return election(`/api/zone/${zoneID}`, timestamp);
   }
@@ -72,6 +76,9 @@ class Api {
   getSectorCountryData(timestamp) {
     return category('/api/sector-country', timestamp);
   }
+  getSectorCapitalData(timestamp) {
+    return category('/api/sector-capital', timestamp);
+  }
   getSectorSectionData(zoneID, timestamp) {
     return category(`/api/sector-zone/${zoneID}`, timestamp);
   }
@@ -81,6 +88,9 @@ class Api {
   getMailchinCountryData(timestamp) {
     return category('/api/malchin-country', timestamp);
   }
+  getMailchinCapitalData(timestamp) {
+    return category('/api/malchin-capital', timestamp);
+  }
   getMailchinSectionData(zoneID, timestamp) {
     return category(`/api/malchin-zone/${zoneID}`, timestamp);
   }
@@ -89,6 +99,9 @@ class Api {
   }
   getTursunCountryData(timestamp) {
     return category('/api/tursun-country', timestamp);
+  }
+  getTursunCapitalData(timestamp) {
+    return category('/api/tursun-capital', timestamp);
   }
   getTursunSectionData(zoneID, timestamp) {
     return category(`/api/tursun-zone/${zoneID}`, timestamp);

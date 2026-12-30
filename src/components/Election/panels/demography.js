@@ -18,6 +18,7 @@ export const hasBags = (level) => level === 'soum' || level === 'khoroo';
 /** Сонголтод харгалзах {level, code}; тодорхойгүй бол null. */
 export function demographyTarget(type, feature) {
   if (type === 'country') return { level: 'country', code: 0 };
+  if (type === 'capital') return { level: 'capital', code: 0 };
   let level = null;
   let code = null;
   if (type === 'section') [level, code] = ['zone', feature?.section];

@@ -95,6 +95,7 @@ function labelOf(row) {
 
 const unitName = computed(() => {
   if (props.selectionType === 'country') return 'Улс';
+  if (props.selectionType === 'capital') return 'Нийслэл';
   return unit.value ? labelOf(unit.value) : '';
 });
 

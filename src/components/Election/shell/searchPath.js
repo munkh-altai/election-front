@@ -2,6 +2,7 @@
 // feature-үүдийг газрын зурагтай ижил эх сурвалжаас авна — тэгвэл зураг дахин мэдээлэхэд
 // нэг нэгж гэж танигдаж, өгөгдлийг давхар татахгүй.
 import { isUbSection, loadAimagIndex, loadJson } from '~/components/Election/mapUtils';
+import { DASH_ROOT } from '~/components/Election/scope';
 
 async function zoneEntry(zoneId, extra = {}) {
   const section = String(zoneId);
@@ -17,7 +18,7 @@ async function zoneEntry(zoneId, extra = {}) {
 }
 
 export async function searchPath(hit) {
-  const path = [{ sType: 'country', feature: null, features: [] }];
+  const path = [{ sType: DASH_ROOT, feature: null, features: [] }];
   if (hit.level === 'zone') return [...path, await zoneEntry(hit.code)];
   if (hit.level === 'khoroo') return [...path, await zoneEntry(hit.zone_id, { khorooId: String(hit.code) })];
 

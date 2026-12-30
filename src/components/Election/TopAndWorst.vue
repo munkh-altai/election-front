@@ -38,6 +38,7 @@ function getRequest() {
   if (!date) return null;
   let url = null;
   if (type === 'country') url = `/api/top-worst/${date}`;
+  else if (type === 'capital') url = `/api/top-worst-capital/${date}`;
   else if ((type === 'section' || type === 'section-ub') && feature?.section) {
     url = `/api/top-worst-zone/${feature.section}/${date}`;
   } else if (type === 'province' && feature?.id) url = `/api/top-worst-aimag/${feature.id}/${date}`;

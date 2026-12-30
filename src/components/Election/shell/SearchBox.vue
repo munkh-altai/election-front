@@ -36,6 +36,7 @@ import { computed, nextTick, onBeforeUnmount, ref } from 'vue';
 import { useMediaQuery } from '@vueuse/core';
 import { SearchOutlined } from '@ant-design/icons-vue';
 import axios from '~/plugins/core/axios';
+import { DASH_ROOT } from '~/components/Election/scope';
 
 const LEVEL_LABELS = { zone: 'Бүс', aimag: 'Аймаг', soum: 'Сум', khoroo: 'Хороо' };
 
@@ -72,7 +73,7 @@ function onSearch(text) {
   if (!loading.value) return;
   timer = setTimeout(async () => {
     try {
-      const { data } = await axios.get('/api/search', { params: { q: query.value } });
+      const { data } = await axios.get('/api/search', { params: { q: query.value, scope: DASH_ROOT === 'capital' ? 'capital' : undefined } });
       if (ticket === sequence) hits.value = Array.isArray(data) ? data : [];
     } catch (e) {
       if (ticket === sequence) error.value = e?.response?.data?.error || 'Хайлт амжилтгүй боллоо. Дахин оролдоно уу.';
